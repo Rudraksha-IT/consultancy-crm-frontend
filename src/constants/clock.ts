@@ -231,7 +231,6 @@ export const CLOCK_TEXT = {
   hoursRefused: "Enter between 4 and 12 hours, in half hours.",
   saveWorkingDay: "Save",
   workingDaySaved: (hours: string) => `The working day is now ${hours}`,
-  workingDayChange: (from: string, to: string) => `Changed the working day from ${from} to ${to}`,
   workingDayLoadFailed: "The working day couldn't be loaded. Try again later.",
   workingDaySaveFailed: "The working day couldn't be saved. Try again.",
   days: (count: number) => plural(count, "day", "days"),

@@ -50,6 +50,20 @@ describe("WorkingDaySettings", () => {
     expect(screen.getByText("Between 4 and 12, in half hours.")).toBeInTheDocument();
   });
 
+  it("puts Save beside the hours and the hint under both (asked 2026-11-30)", async () => {
+    backend(on("GET", PATH, { minutes: 480, weekly_off: "saturday", changes: [] }));
+
+    renderSection();
+
+    const hours = await screen.findByRole("textbox", { name: "Hours in a working day" });
+    const save = screen.getByRole("button", { name: "Save" });
+    const hint = screen.getByText("Between 4 and 12, in half hours.");
+    expect(save.closest("[data-field-row]")).toBe(hours.closest("[data-field-row]"));
+    expect(hint.closest("[data-field-row]")).toBeNull();
+    expect(save.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(hours).toHaveAccessibleDescription("Between 4 and 12, in half hours.");
+  });
+
   it.each(["3.5", "12.5", "7.25", "eight", "", "-8", "8h"])(
     "refuses %j before sending anything",
     async (typed) => {
@@ -71,7 +85,7 @@ describe("WorkingDaySettings", () => {
     },
   );
 
-  it("saves a new one, says so and shows who changed it", async () => {
+  it("saves a new one and says so, without showing the change under it (asked 2026-11-30)", async () => {
     const user = userEvent.setup();
     let answer: { minutes: number; weekly_off: string; changes: unknown[] } = {
       minutes: 480,
@@ -95,11 +109,11 @@ describe("WorkingDaySettings", () => {
 
     expect(await screen.findByText("The working day is now 7.5 h")).toBeInTheDocument();
     expect(callsTo(fetchFn, "PUT", PATH)[0]?.[1]?.body).toBe('{"minutes":450}');
-    expect(
-      await screen.findByText(
-        `Changed the working day from 8 h to 7.5 h. Maya Shrestha, ${formatAdDateTime(AT)}`,
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("textbox", { name: "Hours in a working day" })).toHaveValue(
+      "7.5",
+    );
+    expect(screen.queryByText(/Changed the working day/)).toBeNull();
+    expect(screen.queryByText(new RegExp(formatAdDateTime(AT)))).toBeNull();
   });
 
   it("shows the server's refusal", async () => {
