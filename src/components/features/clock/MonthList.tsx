@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/Button";
 import { Chip, type ChipTone } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CLOCK_TEXT as TEXT, DayStatus } from "@/constants/clock";
-import { WORK_FROM_HOME_TEXT } from "@/constants/workFromHome";
 import type { ClockDay, ClockMonth } from "@/lib/api";
 import { dayStatus, listedDays, officeTime, shortHours, weekdayName } from "@/lib/clock";
 import { formatMonth } from "@/lib/dates";
@@ -161,21 +160,15 @@ function statusLook(day: ClockDay): { label: string; tone: ChipTone } | null {
   return STATUS_LOOKS[status];
 }
 
-/** The status, then "Corrected" and "Home" as small words where they apply. */
+/** The status, then "Corrected" as small words where it applies. */
 function DayStatusWords({ day }: { day: ClockDay }) {
   const look = statusLook(day);
-  const notes = [
-    day.isCorrected ? TEXT.corrected : null,
-    day.isHome ? WORK_FROM_HOME_TEXT.homeTag : null,
-  ].filter((note) => note !== null);
   return (
     <span className="flex min-w-0 flex-col items-end">
       {look !== null && <Chip tone={look.tone}>{look.label}</Chip>}
-      {notes.map((note) => (
-        <span key={note} className="text-small text-ink-2 font-normal">
-          {note}
-        </span>
-      ))}
+      {day.isCorrected && (
+        <span className="text-small text-ink-2 font-normal">{TEXT.corrected}</span>
+      )}
     </span>
   );
 }

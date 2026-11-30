@@ -334,23 +334,15 @@ describe("headers sent to Django", () => {
   });
 });
 
-describe("the client's address (ADR 0004)", () => {
-  it("is copied from Cloudflare's CF-Connecting-IP to X-Client-IP", async () => {
+describe("the client's address (ADR 0028)", () => {
+  it("is never sent to Django, not even Cloudflare's", async () => {
     const { sent } = fakeBackend();
 
     await GET(incoming("/api/context/", { headers: { "cf-connecting-ip": "203.0.113.7" } }));
 
     const headers = sentHeaders(sent);
-    expect(headers.get("x-client-ip")).toBe("203.0.113.7");
+    expect(headers.has("x-client-ip")).toBe(false);
     expect(headers.has("cf-connecting-ip")).toBe(false);
-  });
-
-  it("passes an IPv6 address on too", async () => {
-    const { sent } = fakeBackend();
-
-    await GET(incoming("/api/context/", { headers: { "cf-connecting-ip": "2001:db8::7" } }));
-
-    expect(sentHeaders(sent).get("x-client-ip")).toBe("2001:db8::7");
   });
 
   it("never passes on a client address the browser chose", async () => {
@@ -359,6 +351,7 @@ describe("the client's address (ADR 0004)", () => {
     await GET(
       incoming("/api/context/", {
         headers: {
+          "cf-connecting-ip": "203.0.113.7",
           "x-client-ip": "198.51.100.66",
           "x-forwarded-for": "198.51.100.67",
           "x-real-ip": "198.51.100.68",
@@ -373,53 +366,7 @@ describe("the client's address (ADR 0004)", () => {
     }
   });
 
-  it("sends Cloudflare's address, not the browser's X-Client-IP, when both are there", async () => {
-    const { sent } = fakeBackend();
-
-    await GET(
-      incoming("/api/context/", {
-        headers: { "cf-connecting-ip": "203.0.113.7", "x-client-ip": "198.51.100.66" },
-      }),
-    );
-
-    expect(sentHeaders(sent).get("x-client-ip")).toBe("203.0.113.7");
-  });
-
-  it.each(["", "not-an-ip", "203.0.113.7, 198.51.100.1", "fe80::1%eth0", "<script>"])(
-    "sends nothing for a malformed %j",
-    async (value) => {
-      const { sent } = fakeBackend();
-
-      await GET(incoming("/api/context/", { headers: { "cf-connecting-ip": value } }));
-
-      expect(sentHeaders(sent).has("x-client-ip")).toBe(false);
-    },
-  );
-
-  it("sends the configured address in local mode", async () => {
-    vi.stubEnv("CLIENT_IP_SOURCE", "local");
-    vi.stubEnv("DEV_CLIENT_IP", "198.51.100.9");
-    const { sent } = fakeBackend();
-
-    await GET(
-      incoming("/api/context/", {
-        headers: { "cf-connecting-ip": "203.0.113.7", "x-client-ip": "198.51.100.66" },
-      }),
-    );
-
-    expect(sentHeaders(sent).get("x-client-ip")).toBe("198.51.100.9");
-  });
-
-  it("sends 127.0.0.1 in local mode by default", async () => {
-    vi.stubEnv("CLIENT_IP_SOURCE", "local");
-    const { sent } = fakeBackend();
-
-    await GET(incoming("/api/context/"));
-
-    expect(sentHeaders(sent).get("x-client-ip")).toBe("127.0.0.1");
-  });
-
-  it("is sent again when a logged-in call is repeated with renewed tokens", async () => {
+  it("is not sent when a logged-in call is repeated with renewed tokens", async () => {
     let calls = 0;
     const { sent } = fakeBackend((url) => {
       if (url.endsWith("/api/auth/refresh/")) {
@@ -434,12 +381,12 @@ describe("the client's address (ADR 0004)", () => {
     await GET(
       incoming("/api/context/", {
         tokens: newTokens(),
-        headers: { "cf-connecting-ip": "203.0.113.7" },
+        headers: { "cf-connecting-ip": "203.0.113.7", "x-client-ip": "198.51.100.66" },
       }),
     );
 
     expect(sent).toHaveLength(3);
-    for (const call of sent) expect(headersOf(call).get("x-client-ip")).toBe("203.0.113.7");
+    for (const call of sent) expect(headersOf(call).has("x-client-ip")).toBe(false);
   });
 
   it("is never logged", async () => {

@@ -25,7 +25,6 @@ function day(overrides: Partial<ClockDay> = {}): ClockDay {
     isShort: false,
     isCorrected: false,
     isCorrectable: false,
-    isHome: false,
     holiday: null,
     sessions: [],
     ...overrides,
@@ -39,7 +38,6 @@ const SESSION: ClockDay["sessions"][number] = {
   isMissingClockOut: false,
   isAddedByCorrection: false,
   isClockOutByCorrection: false,
-  isWorkFromHome: false,
 };
 
 const worked = (overrides: Partial<ClockDay> = {}): ClockDay =>
@@ -60,19 +58,19 @@ describe("clockViewFrom", () => {
 });
 
 describe("clockTabFrom", () => {
-  it("opens the tab the address asks for when this person has it", () => {
-    expect(clockTabFrom("wfh", ["hours", "wfh"])).toBe("wfh");
-    expect(clockTabFrom("hours", ["hours", "wfh"])).toBe("hours");
+  it("opens the tab the address asks for when the page has it", () => {
+    expect(clockTabFrom("holidays", ["hours", "holidays"])).toBe("holidays");
+    expect(clockTabFrom("hours", ["hours", "holidays"])).toBe("hours");
   });
 
-  it("gives Working hours to an Admin asking for Work from home", () => {
-    expect(clockTabFrom("wfh", ["hours"])).toBe("hours");
+  it("gives Working hours for the removed Work From Home tab's old link", () => {
+    expect(clockTabFrom("wfh", ["hours", "holidays"])).toBe("hours");
   });
 
-  it.each([null, "", "WFH", "holidays", "<img src=x>", "../staff"])(
+  it.each([null, "", "HOLIDAYS", "<img src=x>", "../staff"])(
     "gives Working hours for %j",
     (asked) => {
-      expect(clockTabFrom(asked, ["hours", "wfh"])).toBe("hours");
+      expect(clockTabFrom(asked, ["hours", "holidays"])).toBe("hours");
     },
   );
 });

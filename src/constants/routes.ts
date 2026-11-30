@@ -46,14 +46,10 @@ export const ROUTES = {
   staff: "/staff",
   /** One employee's page, on its Progress tab (issue 84). */
   employee: (id: RecordId) => `/staff/${id}`,
-  /** One employee's Work from home tab (issue 87). */
-  employeeWorkFromHome: (id: RecordId) => `/staff/${id}?tab=wfh`,
   /** Employees opened on the Working hours tab (issue 56). */
   workingHours: "/staff?tab=hours",
   /** My working hours: my own month of clock-ins (issue 56). */
   clock: "/clock",
-  /** Working hours on its Work from home tab (UI revamp 16). */
-  clockWorkFromHome: "/clock?tab=wfh",
   configuration: "/configuration",
   /** A person's own Settings (issue 38). */
   mySettings: "/settings",

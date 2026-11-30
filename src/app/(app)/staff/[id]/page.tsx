@@ -1,18 +1,12 @@
 import { EmployeeProgressPage } from "@/components/features/staffProgress/EmployeeProgressPage";
 
-type EmployeePageProps = {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string | string[] }>;
-};
+type EmployeePageProps = { params: Promise<{ id: string }> };
 
 /**
- * One employee's page under Employees, `/staff/<id>`, on its Progress tab (issue 84), or on
- * Work from home with `?tab=wfh` (issue 87).
+ * One employee's page under Employees, `/staff/<id>`, on its Progress tab (issue 84). An old
+ * `?tab=wfh` link (Work From Home, removed by ADR 0028) opens Progress too.
  */
-export default async function EmployeePage({ params, searchParams }: EmployeePageProps) {
+export default async function EmployeePage({ params }: EmployeePageProps) {
   const { id } = await params;
-  const { tab } = await searchParams;
-  return (
-    <EmployeeProgressPage idText={id} initialTab={typeof tab === "string" ? tab : undefined} />
-  );
+  return <EmployeeProgressPage idText={id} />;
 }

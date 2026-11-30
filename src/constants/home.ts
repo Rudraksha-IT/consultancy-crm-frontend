@@ -51,7 +51,6 @@ export const HOME_TEXT = {
   /** What each card says after its count (UI revamp 07). */
   waiting: {
     documents: counted("document to check", "documents to check"),
-    workFromHome: counted("work from home request", "work from home requests"),
     transfers: counted("transfer request", "transfer requests"),
     inBin: counted("document in the Bin", "documents in the Bin"),
     appointments: counted(

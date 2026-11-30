@@ -94,10 +94,6 @@ const WaitingSchema = z
     transfer_requests_waiting: Count,
     /** Admins: what waits in the Bin (issue 79); 0 for everyone else. */
     documents_in_bin: Count.default(0),
-    /** Admins with Clock-in on: Work From Home requests waiting, and whose is oldest (issue 87). */
-    work_from_home_requests: z
-      .object({ count: Count, first_staff_id: RecordIdSchema.nullable() })
-      .default({ count: 0, first_staff_id: null }),
     visa_appointments: z.object({
       count: Count,
       results: z.array(
@@ -111,20 +107,10 @@ const WaitingSchema = z
     }),
   })
   .transform(
-    ({
-      documents_waiting,
-      transfer_requests_waiting,
-      documents_in_bin,
-      work_from_home_requests,
-      visa_appointments,
-    }) => ({
+    ({ documents_waiting, transfer_requests_waiting, documents_in_bin, visa_appointments }) => ({
       documents: documents_waiting,
       transferRequests: transfer_requests_waiting,
       inBin: documents_in_bin,
-      workFromHome: {
-        count: work_from_home_requests.count,
-        firstStaffId: work_from_home_requests.first_staff_id,
-      },
       appointmentCount: visa_appointments.count,
       appointments: visa_appointments.results.map(({ visa_id, student, kind, at }) => ({
         visaId: visa_id,

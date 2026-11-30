@@ -34,8 +34,7 @@ export function answerCentralLogin(
   const limiter = options.limiter ?? centralLoginLimiter;
   const refused = refuseOverAddressLimit(request, limiter, CENTRAL_LOGIN_WINDOW_MS);
   if (refused !== null) return Promise.resolve(refused);
-  // Django has no use for the address here, so it is never sent.
-  return forwardToBackend(request, { ...options, sendsClientAddress: false });
+  return forwardToBackend(request, options);
 }
 
 /** 405 for any method but POST. */

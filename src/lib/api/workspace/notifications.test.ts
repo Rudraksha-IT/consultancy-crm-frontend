@@ -24,7 +24,6 @@ const GIVEN_IN_FRONTEND_NAMING = {
   student: { id: uid(7), name: "Manisha Rai" },
   transferRequest: null,
   bin: null,
-  workFromHome: null,
 };
 
 const DUE = { ...GIVEN, id: uid(4), kind: "overdue", is_read: true, by: null, student: null };
@@ -58,47 +57,22 @@ describe("fetchNotifications", () => {
     });
   });
 
-  it("reads a Work from home notification", async () => {
-    const asked = {
-      ...GIVEN,
-      kind: "work_from_home_asked",
-      task: null,
-      student: null,
-      work_from_home: {
-        id: uid(9),
-        staff_id: uid(5),
-        starts_on: "2026-11-06",
-        ends_on: null,
-        status: "waiting",
-      },
-    };
+  it("reads a notification with no work_from_home key, and gives no Work From Home field", async () => {
+    const page = await fetchNotifications(answering(jsonResponse(pageOf([GIVEN], 1))));
 
-    const page = await fetchNotifications(answering(jsonResponse(pageOf([asked], 1))));
-
-    expect(page.notifications[0]?.workFromHome).toEqual({
-      id: uid(9),
-      staffId: uid(5),
-      startsOn: "2026-11-06",
-      endsOn: null,
-      status: "waiting",
-    });
+    expect(GIVEN).not.toHaveProperty("work_from_home");
+    expect(page.notifications[0]).not.toHaveProperty("workFromHome");
   });
 
-  it("refuses Work from home dates it doesn't understand", async () => {
-    const asked = {
-      ...GIVEN,
-      kind: "work_from_home_asked",
-      task: null,
-      work_from_home: {
-        id: uid(9),
-        staff_id: uid(5),
-        starts_on: "6 Nov",
-        ends_on: null,
-        status: "x",
-      },
-    };
+  it.each([
+    "work_from_home_asked",
+    "work_from_home_approved",
+    "work_from_home_declined",
+    "work_from_home_set",
+  ])("refuses the removed kind %s", async (kind) => {
+    const old = { ...GIVEN, kind, task: null, student: null };
 
-    await expect(fetchNotifications(answering(jsonResponse(pageOf([asked], 1))))).rejects.toThrow();
+    await expect(fetchNotifications(answering(jsonResponse(pageOf([old], 1))))).rejects.toThrow();
   });
 
   it("GETs my newest notifications with the unread count, in frontend naming", async () => {

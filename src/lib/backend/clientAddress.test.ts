@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { clientAddressFor, readClientAddress } from "./clientAddress";
+import { readClientAddress } from "./clientAddress";
 
 function headersWith(value: string | null): Headers {
   const headers = new Headers();
@@ -32,25 +32,5 @@ describe("readClientAddress", () => {
     const headers = new Headers({ "x-forwarded-for": "203.0.113.7", "x-client-ip": "203.0.113.8" });
 
     expect(readClientAddress(headers)).toBeNull();
-  });
-});
-
-describe("clientAddressFor", () => {
-  it("reads Cloudflare's header behind Cloudflare", () => {
-    expect(clientAddressFor(headersWith("203.0.113.7"), { source: "cloudflare" })).toBe(
-      "203.0.113.7",
-    );
-  });
-
-  it("gives null behind Cloudflare when the header is missing or malformed", () => {
-    expect(clientAddressFor(headersWith(null), { source: "cloudflare" })).toBeNull();
-    expect(clientAddressFor(headersWith("nope"), { source: "cloudflare" })).toBeNull();
-  });
-
-  it("gives the configured address in local mode, whatever the browser sent", () => {
-    const local = { source: "local", address: "198.51.100.9" } as const;
-
-    expect(clientAddressFor(headersWith("203.0.113.7"), local)).toBe("198.51.100.9");
-    expect(clientAddressFor(headersWith(null), local)).toBe("198.51.100.9");
   });
 });

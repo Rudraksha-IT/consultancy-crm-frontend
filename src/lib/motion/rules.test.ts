@@ -15,7 +15,7 @@ describe("when a page counts as arrived", () => {
   });
 
   it("does not arrive when only what the page shows changed (a tab, a filter)", () => {
-    expect(hasArrived("/clock", "/clock?tab=wfh")).toBe(false);
+    expect(hasArrived("/clock", "/clock?tab=holidays")).toBe(false);
     expect(hasArrived("/students?stage=lead", "/students#top")).toBe(false);
     expect(hasArrived("/students/", "/students")).toBe(false);
   });

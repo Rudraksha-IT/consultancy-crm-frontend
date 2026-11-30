@@ -5,7 +5,6 @@ import clsx from "clsx";
 import { useDates } from "@/components/features/shell/dateDisplay";
 import { Icon } from "@/components/ui/Icon";
 import { CLOCK_TEXT as TEXT, WEEKDAYS } from "@/constants/clock";
-import { WORK_FROM_HOME_TEXT } from "@/constants/workFromHome";
 import type { ClockDay, ClockMonth } from "@/lib/api";
 import { durationText, hoursText, leadingBlanks, officeTime, shortHours } from "@/lib/clock";
 import { formatMonth } from "@/lib/dates";
@@ -156,23 +155,12 @@ function WorkedDayWords({ day }: { day: ClockDay }) {
         </span>
       ))}
       {day.isCorrected && <CorrectedMark />}
-      {day.isHome && <HomeMark />}
     </span>
   );
 }
 
-/** The small Home and Corrected marks: 12, a step under the calendar's 13, so they fit a day. */
+/** The small Corrected mark: 12, a step under the calendar's 13, so it fits a day. */
 const MARK = "text-tiny text-accent inline-flex items-center gap-0.5 font-semibold";
-
-/** Worked on Approved Work From Home dates (issue 87): taken from the dates, never the address. */
-function HomeMark() {
-  return (
-    <span className={clsx(MARK, LINE)}>
-      <Icon name="home" size="sm" />
-      {WORK_FROM_HOME_TEXT.homeTag}
-    </span>
-  );
-}
 
 function CorrectedMark() {
   return (
@@ -215,7 +203,6 @@ function workedParts(day: ClockDay): string[] {
     [day.isDayOff, TEXT.dayOff.toLowerCase()],
     [day.holiday !== null, `${TEXT.holiday.toLowerCase()}: ${day.holiday ?? ""}`],
     [day.isCorrected, TEXT.corrected.toLowerCase()],
-    [day.isHome, WORK_FROM_HOME_TEXT.homeLabel],
   ];
   return parts.filter(([isShown]) => isShown).map(([, text]) => text);
 }
