@@ -15,8 +15,8 @@ export function clockViewFrom(stored: string | null): ClockView {
 }
 
 /**
- * The tab the address asks for (`?tab=wfh`), if this person has it; otherwise Working hours. An
- * Admin has no Work from home tab, so an old link to it lands on their hours.
+ * The tab the address asks for (`?tab=holidays`), if the page has it; otherwise Working hours. An
+ * old link to a removed tab (`?tab=wfh`) lands on the hours.
  */
 export function clockTabFrom(asked: string | null, tabs: readonly ClockTab[]): ClockTab {
   return tabs.find((tab) => tab === asked) ?? ClockTab.Hours;

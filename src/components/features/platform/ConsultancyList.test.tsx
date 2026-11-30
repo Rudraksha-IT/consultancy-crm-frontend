@@ -280,7 +280,7 @@ describe("ConsultancyList", () => {
       ).toHaveAccessibleDescription("Monthly charts of visitors, sign-ups, visas and money.");
       expect(dialog.getByRole("switch", { name: "Clock-in" })).not.toBeChecked();
       expect(dialog.getByRole("switch", { name: "Clock-in" })).toHaveAccessibleDescription(
-        "Staff clock in and out from the office network. No location is recorded.",
+        "Staff clock in and out. No location is recorded.",
       );
     });
 

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 
-import { datesText } from "@/components/features/clock/WorkFromHomeRows";
 import { Button } from "@/components/ui/Button";
 import { useLeaving } from "@/components/ui/useMovement";
 import { NOTIFICATION_TEXT, NotificationKind } from "@/constants/notifications";
@@ -120,8 +119,7 @@ function NotificationItem({
 
 /** What happened; an unread one has a dot and the word "Unread" for screen readers. */
 function Words({ item }: { item: AppNotification }) {
-  const dates = useDates();
-  const words = wordsFor(item, dates.date);
+  const words = wordsFor(item);
   if (item.isRead) return <span className="break-words">{words}</span>;
   return (
     <>
@@ -137,17 +135,16 @@ function Words({ item }: { item: AppNotification }) {
   );
 }
 
-/** The sentence: who did it, and what about (a Task's title, a Student's name, or the dates). */
-function wordsFor(item: AppNotification, date: (iso: string) => string): string {
+/** The sentence: who did it, and what about (a Task's title or a Student's name). */
+function wordsFor(item: AppNotification): string {
   const by = item.by === null ? "" : item.by.name;
-  const words = NOTIFICATION_TEXT.message[item.kind](by, subjectOf(item, date));
+  const words = NOTIFICATION_TEXT.message[item.kind](by, subjectOf(item));
   if (item.kind !== NotificationKind.BinAdded || item.bin === null) return words;
   return words + NOTIFICATION_TEXT.inTheBinBecause(item.bin.reason);
 }
 
-function subjectOf(item: AppNotification, date: (iso: string) => string): string {
+function subjectOf(item: AppNotification): string {
   if (item.task !== null) return item.task.title;
-  if (item.workFromHome !== null) return datesText(item.workFromHome, date);
   if (item.bin !== null) return binSubject(item.bin.item, item.student);
   return item.student === null ? "" : item.student.name;
 }
@@ -157,7 +154,7 @@ function binSubject(binItem: string, student: AppNotification["student"]): strin
   return NOTIFICATION_TEXT.binItem(binItem, student === null ? "" : student.name);
 }
 
-/** Where the notification leads: its Student, or where the Work From Home dates are. */
+/** Where the notification leads: its Student, if it has one. */
 function OpenLink({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
   const target = targetOf(item);
   if (target === null) return null;
@@ -173,13 +170,6 @@ function OpenLink({ item, onOpen }: { item: AppNotification; onOpen: () => void 
 }
 
 function targetOf(item: AppNotification): { href: string; label: string } | null {
-  if (item.student !== null) {
-    return { href: ROUTES.student(item.student.id), label: NOTIFICATION_TEXT.openStudent };
-  }
-  if (item.workFromHome === null) return null;
-  const href =
-    item.kind === NotificationKind.WorkFromHomeAsked
-      ? ROUTES.employeeWorkFromHome(item.workFromHome.staffId)
-      : ROUTES.clockWorkFromHome;
-  return { href, label: NOTIFICATION_TEXT.open };
+  if (item.student === null) return null;
+  return { href: ROUTES.student(item.student.id), label: NOTIFICATION_TEXT.openStudent };
 }

@@ -123,7 +123,6 @@ describe("fetchWaiting", () => {
       documents: 3,
       transferRequests: 1,
       inBin: 0,
-      workFromHome: { count: 0, firstStaffId: null },
       appointmentCount: 6,
       appointments: [
         {

@@ -184,7 +184,6 @@ function requestInit(call: Call, backend: BackendRequest): RequestInit {
     correlationId: call.correlationId,
     bearer: backend.bearer,
     isJson: backend.isJson,
-    clientAddress: call.clientAddress,
     browser: backend.identifiesBrowser === true ? call.browser : null,
   });
   const init: RequestInit = {

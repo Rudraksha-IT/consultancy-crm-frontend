@@ -20,9 +20,6 @@ const CountSchema = z.number().int().nonnegative();
 const MyClockSchema = z
   .object({
     now: MomentSchema,
-    office_network: z.enum(["on", "off", "none"]),
-    /** Why I may clock in from any network: an Admin, or on Work From Home dates (issue 87). */
-    anywhere: z.enum(["admin", "work_from_home"]).nullable(),
     open: z.object({ id: RecordIdSchema, clocked_in_at: MomentSchema }).nullable(),
     forgotten_day: DaySchema.nullable(),
     today_minutes: MinutesSchema,
@@ -30,8 +27,6 @@ const MyClockSchema = z
   })
   .transform((clock) => ({
     now: clock.now,
-    officeNetwork: clock.office_network,
-    anywhere: clock.anywhere,
     open: clock.open === null ? null : { id: clock.open.id, clockedInAt: clock.open.clocked_in_at },
     forgottenDay: clock.forgotten_day,
     todayMinutes: clock.today_minutes,
@@ -90,7 +85,6 @@ const SessionSchema = z
     missing_clock_out: z.boolean(),
     added_by_correction: z.boolean(),
     clock_out_by_correction: z.boolean(),
-    work_from_home: z.boolean(),
   })
   .transform((session) => ({
     id: session.id,
@@ -99,7 +93,6 @@ const SessionSchema = z
     isMissingClockOut: session.missing_clock_out,
     isAddedByCorrection: session.added_by_correction,
     isClockOutByCorrection: session.clock_out_by_correction,
-    isWorkFromHome: session.work_from_home,
   }));
 
 const DayEntrySchema = z
@@ -117,8 +110,6 @@ const DayEntrySchema = z
     short: z.boolean(),
     corrected: z.boolean(),
     correctable: z.boolean(),
-    /** Worked on Approved Work From Home dates, shown as "Home" (issue 87). */
-    home: z.boolean(),
     /** The office's holiday on this day, by name (asked 2026-11-16). */
     holiday: z.string().max(HOLIDAY_NAME_MAX).nullable(),
     sessions: z.array(SessionSchema),
@@ -137,7 +128,6 @@ const DayEntrySchema = z
     isShort: day.short,
     isCorrected: day.corrected,
     isCorrectable: day.correctable,
-    isHome: day.home,
     holiday: day.holiday,
     sessions: day.sessions,
   }));
@@ -193,13 +183,11 @@ const PersonNowSchema = z
 const TeamNowSchema = z
   .object({
     now: MomentSchema,
-    office_network: z.enum(["on", "off", "none"]),
     clocked_in_count: CountSchema,
     people: z.array(PersonNowSchema),
   })
   .transform((team) => ({
     now: team.now,
-    officeNetwork: team.office_network,
     clockedInCount: team.clocked_in_count,
     people: team.people,
   }));
@@ -242,10 +230,6 @@ const WorkingDaySchema = z
     })),
   }));
 
-/** Why someone may clock in from any network; null when only the office network will do. */
-export type ClockAnywhere = z.infer<typeof MyClockSchema>["anywhere"];
-/** Where the person is, for clocking: on an Office Network, off it, or none is set up yet. */
-export type OfficeNetworkState = z.infer<typeof MyClockSchema>["officeNetwork"];
 /** The Home clock (spec 103): open or not, a forgotten clock-out, today so far. */
 export type MyClock = z.infer<typeof MyClockSchema>;
 export type ClockMonth = z.infer<typeof ClockMonthSchema>;

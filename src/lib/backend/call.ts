@@ -20,8 +20,6 @@ export type Call = {
   /** How long this call has waited for Django to come back while it was updated (ticket 14). */
   waited: { ms: number };
   body: Uint8Array<ArrayBuffer> | null;
-  /** Sent to Django as `X-Client-IP` (ADR 0004); null sends none. Never logged. */
-  clientAddress: string | null;
   /** The login cookie: its tokens if it opened, and whether the browser sent one at all. */
   cookie: { tokens: AuthTokens | null; wasSent: boolean };
   /** The two-step challenge from its own sealed cookie (issue 61), if it opened here. */

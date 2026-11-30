@@ -62,6 +62,6 @@ export const FEATURES: Record<SwitchableModule, { label: string; description: st
   },
   clock_in: {
     label: "Clock-in",
-    description: "Staff clock in and out from the office network. No location is recorded.",
+    description: "Staff clock in and out. No location is recorded.",
   },
 };

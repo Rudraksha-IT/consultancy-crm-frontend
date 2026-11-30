@@ -30,8 +30,6 @@ const CLOCK = "/api/clock/";
 const NOW = "2026-11-05T05:15:00Z";
 const NOT_IN = {
   now: NOW,
-  office_network: "on",
-  anywhere: null,
   open: null,
   forgotten_day: null,
   today_minutes: 0,
@@ -64,7 +62,7 @@ afterEach(() => {
 });
 
 describe("HomeClock", () => {
-  it("is beside the greeting, not clocked in, on the office network", async () => {
+  it("is beside the greeting, not clocked in, with no word about networks (ADR 0028)", async () => {
     backend(on("GET", CLOCK, NOT_IN));
 
     renderGreeting();
@@ -72,11 +70,11 @@ describe("HomeClock", () => {
 
     expect(screen.getByRole("heading", { name: "Namaste, Bikash" })).toBeInTheDocument();
     expect(within(clock).getByText("Not clocked in")).toBeInTheDocument();
-    expect(within(clock).getByText("Office network")).toBeInTheDocument();
+    expect(within(clock).queryByText(/network/i)).not.toBeInTheDocument();
     expect(within(clock).getByRole("button", { name: "Clock in" })).toBeEnabled();
   });
 
-  it("only clocks in and out: no link to the month, no Work from home (UI revamp 07)", async () => {
+  it("only clocks in and out: no link to the month, no Work From Home", async () => {
     backend(on("GET", CLOCK, NOT_IN));
 
     renderGreeting();
@@ -84,7 +82,7 @@ describe("HomeClock", () => {
 
     expect(within(clock).queryByRole("link")).toBeNull();
     expect(within(clock).getAllByRole("button")).toHaveLength(1);
-    expect(within(clock).queryByRole("button", { name: "Work from home" })).toBeNull();
+    expect(within(clock).queryByText(/work from home|home/i)).toBeNull();
   });
 
   it("on phones is a rounded box with a compact button under the words, not a wide bar", async () => {
@@ -165,17 +163,6 @@ describe("HomeClock", () => {
     expect(within(clock).getByText("2 h 5 min today")).toBeInTheDocument();
   });
 
-  it.each([
-    ["off", "Not a saved office network"],
-    ["none", "No office network set up"],
-  ])("says so when the network is %s", async (state, words) => {
-    backend(on("GET", CLOCK, { ...NOT_IN, office_network: state }));
-
-    renderGreeting();
-
-    expect(within(await clockRegion()).getByText(words)).toBeInTheDocument();
-  });
-
   it("clocks in with nothing but a POST, and says when", async () => {
     const user = userEvent.setup();
     const fetchFn = backend(
@@ -220,50 +207,6 @@ describe("HomeClock", () => {
     ).toBeInTheDocument();
   });
 
-  it("off the office network, a dialog says nothing was recorded", async () => {
-    const user = userEvent.setup();
-    backend(
-      on("GET", CLOCK, { ...NOT_IN, office_network: "off" }),
-      on(
-        "POST",
-        "/api/clock/in/",
-        {
-          detail:
-            "This network isn't saved as an office network. At the office? The office's internet address may have changed. Ask an Admin to open the CRM here; it takes one tap.",
-        },
-        403,
-      ),
-    );
-    renderGreeting();
-
-    await user.click(within(await clockRegion()).getByRole("button", { name: "Clock in" }));
-
-    const dialog = await screen.findByRole("dialog", { name: "Not a saved office network" });
-    expect(
-      within(dialog).getByText(
-        "This network isn't saved as an office network. At the office? The office's internet address may have changed. Ask an Admin to open the CRM here; it takes one tap.",
-      ),
-    ).toBeInTheDocument();
-    expect(within(dialog).getByText(/Nothing was recorded/)).toBeInTheDocument();
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-
-  it("with no office network, the dialog says they can't clock in yet", async () => {
-    const user = userEvent.setup();
-    backend(
-      on("GET", CLOCK, { ...NOT_IN, office_network: "none" }),
-      on("POST", "/api/clock/in/", { detail: "Ask your Admin to add the office network." }, 403),
-    );
-    renderGreeting();
-
-    await user.click(within(await clockRegion()).getByRole("button", { name: "Clock in" }));
-
-    expect(
-      await screen.findByRole("dialog", { name: "You can't clock in yet" }),
-    ).toBeInTheDocument();
-  });
-
   it("another refusal is said in a toast", async () => {
     const user = userEvent.setup();
     backend(
@@ -291,56 +234,38 @@ describe("HomeClock", () => {
     expect(screen.queryByText("That didn't work. Try again.")).not.toBeInTheDocument();
   });
 
-  it("an Admin is told they can clock in anywhere, and needs no Work from home", async () => {
-    backend(on("GET", CLOCK, { ...NOT_IN, office_network: "off", anywhere: "admin" }));
-
-    renderGreeting({
-      ...COUNSELLOR,
-      staff: { ...COUNSELLOR.staff, role: "admin" },
-    });
-    const clock = await clockRegion();
-
-    expect(within(clock).getByText("Admins can clock in anywhere")).toBeInTheDocument();
-    expect(within(clock).queryByText("Not a saved office network")).not.toBeInTheDocument();
-    expect(within(clock).queryByRole("button", { name: "Work from home" })).not.toBeInTheDocument();
-  });
-
-  it("on Work from home dates it says working from home today", async () => {
-    backend(on("GET", CLOCK, { ...NOT_IN, office_network: "off", anywhere: "work_from_home" }));
-
-    renderGreeting();
-    const clock = await clockRegion();
-
-    expect(within(clock).getByText("Working from home today")).toBeInTheDocument();
-  });
-
-  it("off the office network, the dialog offers to ask to work from home", async () => {
+  it("a refusal never opens a dialog: the server's reason is said in a toast", async () => {
     const user = userEvent.setup();
     backend(
-      on("GET", CLOCK, { ...NOT_IN, office_network: "off" }),
-      on(
-        "POST",
-        "/api/clock/in/",
-        {
-          detail:
-            "This network isn't saved as an office network. At the office? The office's internet address may have changed. Ask an Admin to open the CRM here; it takes one tap.",
-        },
-        403,
-      ),
+      on("GET", CLOCK, NOT_IN),
+      on("POST", "/api/clock/in/", { detail: "Clock-in is off for this office." }, 403),
     );
     renderGreeting();
 
     await user.click(within(await clockRegion()).getByRole("button", { name: "Clock in" }));
-    const dialog = await screen.findByRole("dialog", { name: "Not a saved office network" });
-    expect(
-      within(dialog).getByText(
-        "Nothing was recorded. Working from home? Ask an Admin for Work from home dates first.",
-      ),
-    ).toBeInTheDocument();
-    await user.click(within(dialog).getByRole("button", { name: "Ask to work from home" }));
 
-    expect(screen.getByRole("dialog", { name: "Ask to work from home" })).toBeInTheDocument();
+    expect(await screen.findByText("Clock-in is off for this office.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
+
+  it.each(["counsellor", "admin"] as const)(
+    "a %s clocks in from any network, with no network word on the clock",
+    async (role) => {
+      const user = userEvent.setup();
+      backend(
+        on("GET", CLOCK, NOT_IN),
+        on("POST", "/api/clock/in/", { clock: IN, marked_not_clocked_out: null }, 201),
+      );
+      renderGreeting({ ...COUNSELLOR, staff: { ...COUNSELLOR.staff, role } });
+
+      await user.click(within(await clockRegion()).getByRole("button", { name: "Clock in" }));
+
+      const clock = await clockRegion();
+      expect(await within(clock).findByRole("button", { name: "Clock out" })).toBeInTheDocument();
+      expect(within(clock).queryByText(/network|anywhere|home/i)).not.toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    },
+  );
 
   it("says when the clock can't be loaded", async () => {
     backend();

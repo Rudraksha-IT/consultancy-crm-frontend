@@ -13,7 +13,6 @@ const CONFIG: ServerConfig = {
   centralLoginSubdomain: "login",
   platformSubdomain: "admin",
   authCookie: { key: new Uint8Array(32).fill(9), isSecure: false },
-  clientAddress: { source: "cloudflare" },
 };
 const SAME_ANSWER = { detail: "If this email belongs to an office, we've sent it a link." };
 
@@ -102,18 +101,6 @@ describe("answerCentralLogin", () => {
     expect(headers?.get("cf-connecting-ip")).toBeNull();
     expect(headers?.get("x-client-ip")).toBeNull();
     expect(headers?.get("x-forwarded-for")).toBeNull();
-  });
-
-  it("never passes the address on in local mode either", async () => {
-    const { sent, fetchFn } = fakeBackend();
-    const local = {
-      ...options(fetchFn),
-      config: { ...CONFIG, clientAddress: { source: "local", address: "127.0.0.1" } as const },
-    };
-
-    await answerCentralLogin(lookup(), local);
-
-    expect(sent[0]?.headers.get("x-client-ip")).toBeNull();
   });
 
   it("refuses another site's page without using up the address's tries", async () => {

@@ -38,8 +38,6 @@ export const BACKEND_HEADERS = {
   correlationId: "x-correlation-id",
   authorization: "authorization",
   contentType: "content-type",
-  /** The client's address (ADR 0004), set only by this server, never taken from the browser. */
-  clientAddress: "x-client-ip",
   /** This server's value for the browser a login comes from (issue 71), from its own cookie. */
   browserKey: "x-browser-key",
   /** The browser's own description at login (issue 71), to name the device. */
@@ -219,7 +217,10 @@ export const PASSWORD_LOGIN_WINDOW_MS = 15 * 60 * 1000;
 export const PASSWORD_LOGIN_MAX_ADDRESSES = 10_000;
 export const PLATFORM_RESET_WINDOW_MS = 15 * 60 * 1000;
 export const PLATFORM_RESET_MAX_ADDRESSES = 10_000;
-/** Cloudflare's header with the address the browser called from (ADR 0004). */
+/**
+ * Cloudflare's header with the address the browser called from, read only to count tries above.
+ * Never sent to Django (ADR 0028).
+ */
 export const CLIENT_ADDRESS_HEADER = "cf-connecting-ip";
 
 /** Short answers that never mention Django, its address or the error behind them. */

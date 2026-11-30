@@ -1,9 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 
-import { PersonWorkFromHome } from "@/components/features/clock/PersonWorkFromHome";
 import { useCurrentStaff } from "@/components/features/shell/useCurrentStaff";
 import { Avatar } from "@/components/ui/Avatar";
 import { ButtonLink } from "@/components/ui/ButtonLink";
@@ -12,11 +10,9 @@ import { Icon } from "@/components/ui/Icon";
 import { Panel } from "@/components/ui/Panel";
 import { Tabs } from "@/components/ui/Tabs";
 import { LABELS, MESSAGES } from "@/constants/messages";
-import { Module } from "@/constants/modules";
 import { Role, ROLE_LABELS } from "@/constants/roles";
 import { ROUTES } from "@/constants/routes";
 import { PROGRESS_TEXT } from "@/constants/staffProgress";
-import { WORK_FROM_HOME_TAB, WORK_FROM_HOME_TEXT } from "@/constants/workFromHome";
 import type { StaffProgress } from "@/lib/api";
 import { parseRecordId, type RecordId } from "@/lib/recordId";
 
@@ -25,8 +21,7 @@ import { useProgressPeriod } from "./useProgressPeriod";
 import { useStaffProgress } from "./useStaffProgress";
 
 const PROGRESS_TAB = { id: "progress", label: PROGRESS_TEXT.tab };
-// Work From Home is part of the Clock-in Module (issue 87).
-const TABS_WITH_CLOCK = [PROGRESS_TAB, { id: WORK_FROM_HOME_TAB, label: WORK_FROM_HOME_TEXT.tab }];
+const TABS = [PROGRESS_TAB];
 
 const BACK = (
   <Link
@@ -38,32 +33,21 @@ const BACK = (
   </Link>
 );
 
-type EmployeeProgressPageProps = {
-  idText: string;
-  /** The tab asked for in the address (`?tab=wfh`); Progress otherwise. */
-  initialTab?: string | undefined;
-};
+type EmployeeProgressPageProps = { idText: string };
 
 /**
- * One employee's page under Employees, `/staff/<id>`, for Admins (spec 125, 133; issues 84, 87):
- * who they are, their Progress tab and, while Clock-in is on, their Work from home tab.
+ * One employee's page under Employees, `/staff/<id>`, for Admins (spec 125, 133; issue 84): who
+ * they are and their Progress tab.
  */
-export function EmployeeProgressPage({ idText, initialTab }: EmployeeProgressPageProps) {
+export function EmployeeProgressPage({ idText }: EmployeeProgressPageProps) {
   const { staff } = useCurrentStaff();
   const staffId = parseRecordId(idText);
   if (staff.role !== Role.Admin) return <NotAvailable />;
   if (staffId === null) return <NotFound />;
-  return <EmployeePage key={staffId} staffId={staffId} initialTab={initialTab} />;
+  return <EmployeePage key={staffId} staffId={staffId} />;
 }
 
-function EmployeePage({
-  staffId,
-  initialTab,
-}: {
-  staffId: RecordId;
-  initialTab: string | undefined;
-}) {
-  const { tabs, tab, setTab } = useEmployeeTabs(initialTab);
+function EmployeePage({ staffId }: { staffId: RecordId }) {
   const choice = useProgressPeriod();
   const { state, staff } = useStaffProgress(staffId, choice.range);
   if (state.status === "missing") return <NotFound />;
@@ -74,30 +58,20 @@ function EmployeePage({
         {BACK}
         {staff !== null && <Person staff={staff} />}
       </div>
-      <Tabs label={PROGRESS_TEXT.tabs} tabs={tabs} selected={tab} onSelect={setTab}>
-        {tab === WORK_FROM_HOME_TAB ? (
-          <PersonWorkFromHome staffId={staffId} />
-        ) : (
-          <ProgressBody
-            state={state}
-            {...choice}
-            listTitle={PROGRESS_TEXT.whatTheyDid}
-            canOpenStudents
-          />
-        )}
+      <Tabs label={PROGRESS_TEXT.tabs} tabs={TABS} selected={PROGRESS_TAB.id} onSelect={noOtherTab}>
+        <ProgressBody
+          state={state}
+          {...choice}
+          listTitle={PROGRESS_TEXT.whatTheyDid}
+          canOpenStudents
+        />
       </Tabs>
     </div>
   );
 }
 
-/** Progress, and Work from home while Clock-in is on; the address may open the second. */
-function useEmployeeTabs(initialTab: string | undefined) {
-  const { modules } = useCurrentStaff();
-  const tabs = modules.includes(Module.ClockIn) ? TABS_WITH_CLOCK : [PROGRESS_TAB];
-  const opened = tabs.find((one) => one.id === initialTab) ?? PROGRESS_TAB;
-  const [tab, setTab] = useState<string>(opened.id);
-  return { tabs, tab, setTab };
-}
+/** Progress is the only tab, so choosing it changes nothing. */
+const noOtherTab = (): undefined => undefined;
 
 function Person({ staff }: { staff: StaffProgress["staff"] }) {
   return (

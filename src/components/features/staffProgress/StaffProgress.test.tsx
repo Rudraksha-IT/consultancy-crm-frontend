@@ -2,7 +2,6 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { StaffContextContext } from "@/components/features/shell/staffContext";
-import { ToastProvider } from "@/components/ui/ToastProvider";
 import type { StaffContext } from "@/lib/api";
 import { jsonResponse } from "@/lib/api/core/test-helpers";
 import { consultancySummary } from "@/test/consultancy";
@@ -250,56 +249,21 @@ describe("An employee's Progress tab", () => {
   });
 });
 
-describe("An employee's Work from home tab", () => {
+describe("An employee's page with Clock-in on", () => {
   const WITH_CLOCK = context({}, { modules: ["staff", "clock_in"] });
-  const PERSON = `/api/clock/staff/${uid(3)}/work-from-home/`;
 
-  function renderWithToasts(ui: React.ReactNode, staff: StaffContext = WITH_CLOCK) {
-    return renderAs(<ToastProvider>{ui}</ToastProvider>, staff);
-  }
+  it("has only Progress, and makes no Work From Home call", async () => {
+    const fetchFn = stubFetch(() => jsonResponse(answer()));
 
-  function responder(path: string): Response {
-    if (path === PERSON) {
-      return jsonResponse({
-        staff: { id: uid(3), name: "Bikash Thapa", job_title: "", has_left: false },
-        needs_dates: true,
-        results: [],
-      });
-    }
-    return jsonResponse(answer());
-  }
-
-  it("is next to Progress while Clock-in is on, and opens from the address", async () => {
-    const fetchFn = stubFetch(responder);
-
-    renderWithToasts(<EmployeeProgressPage idText={uid(3)} initialTab="wfh" />);
-
-    const tab = await screen.findByRole("tab", { name: "Work from home" });
-    expect(tab).toHaveAttribute("aria-selected", "true");
-    expect(await screen.findByText("No work from home dates yet.")).toBeVisible();
-    expect(paths(fetchFn)).toContain(PERSON);
-  });
-
-  it("switches between the tabs", async () => {
-    stubFetch(responder);
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
-    renderWithToasts(<EmployeeProgressPage idText={uid(3)} />);
-
-    await user.click(await screen.findByRole("tab", { name: "Work from home" }));
-
-    expect(await screen.findByRole("button", { name: "Set dates" })).toBeVisible();
-  });
-
-  it("isn't there with Clock-in off", async () => {
-    stubFetch(responder);
-
-    renderWithToasts(<EmployeeProgressPage idText={uid(3)} initialTab="wfh" />, ADMIN);
+    renderAs(<EmployeeProgressPage idText={uid(3)} />, WITH_CLOCK);
 
     expect(await screen.findByRole("tab", { name: "Progress" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
-    expect(screen.queryByRole("tab", { name: "Work from home" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("tab")).toHaveLength(1);
+    expect(screen.queryByText(/work from home/i)).not.toBeInTheDocument();
+    expect(paths(fetchFn).some((path) => String(path).includes("work-from-home"))).toBe(false);
   });
 });
 
