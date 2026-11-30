@@ -43,23 +43,6 @@ describe("exitUnlessServerConfigured", () => {
     expect(stderr.mock.calls.map(([text]) => String(text)).join("")).toContain("LOG_LEVEL");
   });
 
-  it("stops the server in local client-address mode in production", () => {
-    stubServerEnv("x".repeat(32));
-    vi.stubEnv("CLIENT_IP_SOURCE", "local");
-    vi.stubEnv("NODE_ENV", "production");
-    const exit = vi.spyOn(process, "exit").mockImplementation(() => {
-      throw new Error("exited");
-    });
-    const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
-
-    expect(() => {
-      exitUnlessServerConfigured();
-    }).toThrow("exited");
-
-    expect(exit).toHaveBeenCalledWith(1);
-    expect(stderr.mock.calls.map(([text]) => String(text)).join("")).toContain("CLIENT_IP_SOURCE");
-  });
-
   it("lets the server start with valid settings", () => {
     stubServerEnv("x".repeat(32));
     const exit = vi.spyOn(process, "exit");

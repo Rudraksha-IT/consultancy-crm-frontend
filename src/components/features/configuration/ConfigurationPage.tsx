@@ -21,7 +21,6 @@ import { DatesSettings } from "./DatesSettings";
 import { DocumentsSettings } from "./DocumentsSettings";
 import { ExportsSettings } from "./ExportsSettings";
 import { FeeTypesSettings } from "./FeeTypesSettings";
-import { OfficeNetworkSettings } from "./OfficeNetworkSettings";
 import { OfficeDetailsSettings } from "./OfficeDetailsSettings";
 import { OfficeLogoSettings } from "./OfficeLogoSettings";
 import { HolidaySettings } from "./HolidaySettings";
@@ -122,15 +121,14 @@ export function ConfigurationPage({ startSection }: { startSection?: string | un
 }
 
 /**
- * The Clock-in Module's settings, under Working hours: the Working Day, the holidays (asked
- * 2026-11-16), then the Office network (issues 55, 56).
+ * The Clock-in Module's settings, under Working hours: the Working Day and the holidays (asked
+ * 2026-11-16).
  */
 function ClockInSettings() {
   return (
     <SectionParts>
       <WorkingDaySettings />
       <HolidaySettings />
-      <OfficeNetworkSettings />
     </SectionParts>
   );
 }

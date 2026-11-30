@@ -21,8 +21,6 @@ import { jsonResponse } from "../core/test-helpers";
 
 const MY_CLOCK = {
   now: "2026-11-05T05:15:00Z",
-  office_network: "on",
-  anywhere: null,
   open: { id: uid(4), clocked_in_at: "2026-11-05T03:17:00Z" },
   forgotten_day: null,
   today_minutes: 118,
@@ -36,7 +34,6 @@ const SESSION = {
   missing_clock_out: false,
   added_by_correction: false,
   clock_out_by_correction: true,
-  work_from_home: true,
 };
 
 const DAY = {
@@ -53,7 +50,6 @@ const DAY = {
   short: true,
   corrected: true,
   correctable: true,
-  home: true,
   holiday: null,
   sessions: [SESSION],
 };
@@ -101,8 +97,6 @@ describe("fetchMyClock", () => {
     expect(fetchFn.mock.calls[0]?.[0]).toBe("/api/clock/");
     expect(clock).toEqual({
       now: MY_CLOCK.now,
-      officeNetwork: "on",
-      anywhere: null,
       open: { id: uid(4), clockedInAt: "2026-11-05T03:17:00Z" },
       forgottenDay: null,
       todayMinutes: 118,
@@ -110,19 +104,16 @@ describe("fetchMyClock", () => {
     });
   });
 
-  it.each(["admin", "work_from_home"] as const)(
-    "says why I may clock in from any network: %s",
-    async (anywhere) => {
-      const clock = await fetchMyClock(answering(jsonResponse({ ...MY_CLOCK, anywhere })));
+  it("has nothing about networks or Work From Home (ADR 0028)", async () => {
+    const clock = await fetchMyClock(
+      answering(jsonResponse({ ...MY_CLOCK, office_network: "off", anywhere: "admin" })),
+    );
 
-      expect(clock.anywhere).toBe(anywhere);
-    },
-  );
+    expect(clock).not.toHaveProperty("officeNetwork");
+    expect(clock).not.toHaveProperty("anywhere");
+  });
 
   it.each([
-    { ...MY_CLOCK, anywhere: "home" },
-    { ...MY_CLOCK, anywhere: undefined },
-    { ...MY_CLOCK, office_network: "maybe" },
     { ...MY_CLOCK, open: { id: uid(4), clocked_in_at: "9:02" } },
     { ...MY_CLOCK, today_minutes: -1 },
     { ...MY_CLOCK, forgotten_day: "04/11/2026" },
@@ -156,12 +147,8 @@ describe("clockIn and clockOut", () => {
   });
 
   it.each([
-    [
-      403,
-      "This network isn't saved as an office network. At the office? The office's internet address may have changed. Ask an Admin to open the CRM here; it takes one tap.",
-    ],
-    [403, "Ask your Admin to add the office network."],
     [400, "You're already clocked in."],
+    [400, "You're not clocked in today."],
   ])("a %i refusal comes back as the server's reason", async (status, detail) => {
     const refused = clockIn(answering(jsonResponse({ detail }, status)));
 
@@ -197,11 +184,10 @@ describe("fetchClockMonth", () => {
       missingClockOuts: 0,
       corrected: 1,
     });
-    expect(month.days[0]).toMatchObject({ isShort: true, isCorrectable: true, isHome: true });
-    expect(month.days[0]?.sessions[0]).toMatchObject({
-      isClockOutByCorrection: true,
-      isWorkFromHome: true,
-    });
+    expect(month.days[0]).toMatchObject({ isShort: true, isCorrectable: true });
+    expect(month.days[0]).not.toHaveProperty("isHome");
+    expect(month.days[0]?.sessions[0]).toMatchObject({ isClockOutByCorrection: true });
+    expect(month.days[0]?.sessions[0]).not.toHaveProperty("isWorkFromHome");
     expect(month.corrections).toEqual([CORRECTION]);
   });
 
@@ -229,7 +215,6 @@ describe("the team", () => {
     const fetchFn = answering(
       jsonResponse({
         now: "2026-11-05T05:15:00Z",
-        office_network: "off",
         clocked_in_count: 1,
         people: [
           {
@@ -247,7 +232,7 @@ describe("the team", () => {
     const team = await fetchTeamNow(fetchFn);
 
     expect(fetchFn.mock.calls[0]?.[0]).toBe("/api/clock/team/now/");
-    expect(team.officeNetwork).toBe("off");
+    expect(team).not.toHaveProperty("officeNetwork");
     expect(team.people[0]).toEqual({
       id: uid(7),
       name: "Sita Rai",
@@ -283,7 +268,6 @@ describe("the team", () => {
   it("refuses a person whose state it doesn't know", async () => {
     const body = {
       now: "2026-11-05T05:15:00Z",
-      office_network: "on",
       clocked_in_count: 0,
       people: [{ id: uid(1), name: "A", job_title: "", state: "away", since: null, left_at: null }],
     };

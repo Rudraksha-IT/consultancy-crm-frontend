@@ -185,11 +185,6 @@ export const API_PATHS = {
   configurationLogo: "/api/configuration/logo/",
   /** Office details (PUT, Admins only); every Role reads them from the context. */
   configurationOfficeDetails: "/api/configuration/office-details/",
-  /** Office Networks for Clock-in (GET list, POST add), Admins only (issue 55). */
-  officeNetworks: "/api/office-networks/",
-  officeNetwork: (id: RecordId) => `/api/office-networks/${id}/`,
-  /** The caller's own internet address and whether it is on the list (issue 55). */
-  officeNetworkCurrent: "/api/office-networks/current/",
   /** Clock-in (issue 56): my clock, clocking in and out, a month, the team, the Working Day. */
   clock: "/api/clock/",
   clockIn: "/api/clock/in/",
@@ -203,11 +198,6 @@ export const API_PATHS = {
   clockHolidays: "/api/clock/holidays/",
   clockSetClockOut: (sessionId: RecordId) => `/api/clock/sessions/${sessionId}/clock-out/`,
   clockMissedTime: (staffId: RecordId) => `/api/clock/staff/${staffId}/missed-time/`,
-  /** Work From Home dates (issue 87): mine, one person's (Admins), and changing one set. */
-  workFromHome: "/api/clock/work-from-home/",
-  workFromHomeAction: (id: RecordId, action: "cancel" | "approve" | "decline" | "end") =>
-    `/api/clock/work-from-home/${id}/${action}/`,
-  personWorkFromHome: (staffId: RecordId) => `/api/clock/staff/${staffId}/work-from-home/`,
   platformLogin: "/api/platform/auth/login/",
   platformLoginNext: "/api/platform/auth/login/next/",
   platformPasswordReset: "/api/platform/auth/password-reset/",

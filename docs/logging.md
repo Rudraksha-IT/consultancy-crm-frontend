@@ -60,7 +60,6 @@ command gets a fresh one per run.
   - a token for another Consultancy, a missing `tenant_schema`, a bad internal token, a refused
     origin (Next.js)
   - too many Codes sent, or a Code out of tries
-  - a clock-in from outside an Office Network
   - a file not removed
   - a request slower than `LOG_SLOW_REQUEST_MS` (default 1000)
   - a failure we recover from, with its traceback: `logger.warning("central login email not sent", exc_info=True)`
@@ -84,7 +83,7 @@ command gets a fresh one per run.
 - authenticator secrets, setup URIs, numbers, recovery codes and two-step challenges (issue 61)
 - request or response bodies, document contents, message text
 - full emails or phone numbers
-- the client's IP address (ADR 0004)
+- the client's IP address (never sent to Django since ADR 0028)
 
 The redaction filter (`RedactionFilter`) is the safety net, not the plan: it blanks
 secret-looking `key=value` pairs, email addresses and Nepali mobile numbers in every message and

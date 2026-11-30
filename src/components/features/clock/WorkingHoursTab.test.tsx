@@ -28,7 +28,6 @@ const TEAM_PATH = "/api/clock/team/?month=2026-11";
 const BIKASH_MONTH = `/api/clock/month/?month=2026-11&staff=${uid(3)}`;
 const TEAM_NOW = {
   now: "2026-11-05T05:15:00Z",
-  office_network: "on",
   clocked_in_count: 1,
   people: [
     {
@@ -131,20 +130,7 @@ describe("Employees → Working hours", () => {
     ).toBeInTheDocument();
     expect(await screen.findByText("1 of 3")).toBeInTheDocument();
     expect(screen.getByText("are clocked in now", { exact: false })).toBeInTheDocument();
-    expect(screen.getByText("On the office network")).toBeInTheDocument();
-  });
-
-  it("off the saved networks, says so without telling the Admin to go to the office", async () => {
-    backend(
-      on("GET", NOW_PATH, { ...TEAM_NOW, office_network: "off" }),
-      on("GET", TEAM_PATH, TEAM),
-    );
-
-    renderPage();
-
-    expect(
-      await screen.findByText("This network isn't saved as an office network."),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/office network/i)).not.toBeInTheDocument();
   });
 
   it("puts everyone in one of three groups, each person with a time and no button", async () => {

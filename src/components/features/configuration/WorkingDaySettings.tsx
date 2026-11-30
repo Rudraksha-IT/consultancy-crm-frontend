@@ -4,7 +4,6 @@ import clsx from "clsx";
 import { useId, useState, type SubmitEvent } from "react";
 
 import { useLoaded } from "@/components/features/home/useLoaded";
-import { useDates } from "@/components/features/shell/dateDisplay";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -38,7 +37,7 @@ export function minutesOf(typed: string): number | null {
 
 /**
  * Configuration → Working day, while Clock-in is on (spec 105a): how long a full day is, from 4
- * to 12 hours in half hours (8 by default). Each change is recorded and the latest is shown.
+ * to 12 hours in half hours (8 by default). Each change is recorded on the server.
  */
 export function WorkingDaySettings() {
   const [version, setVersion] = useState(0);
@@ -67,12 +66,10 @@ export function WorkingDaySettings() {
 
 function WorkingDayForm({ working, onSaved }: { working: WorkingDay; onSaved: () => void }) {
   const formId = useId();
-  const dates = useDates();
   const { showToast } = useToast();
   const [hours, setHours] = useState(String(working.minutes / MINUTES_PER_HOUR));
   const [errors, setErrors] = useState<string[] | undefined>(undefined);
   const [isSaving, setIsSaving] = useState(false);
-  const last = working.changes[0];
 
   async function save(minutes: number): Promise<void> {
     setIsSaving(true);
@@ -99,8 +96,10 @@ function WorkingDayForm({ working, onSaved }: { working: WorkingDay; onSaved: ()
   return (
     <Panel isPadded>
       <div className="tablet:grid-cols-2 grid gap-6">
+        {/* The hours and Save on one row, the hint under them; the last change isn't shown (asked
+            2026-11-30), though the server still records each change. */}
         <form id={formId} noValidate onSubmit={handleSubmit} className="grid content-start gap-4">
-          <div className="max-w-field-label">
+          <div className="max-w-sm">
             <TextField
               label={TEXT.hoursInADay}
               name="hours"
@@ -111,18 +110,13 @@ function WorkingDayForm({ working, onSaved }: { working: WorkingDay; onSaved: ()
               onChange={setHours}
               hint={TEXT.hoursHint}
               errors={errors}
+              action={
+                <Button type="submit" isLoading={isSaving}>
+                  {TEXT.saveWorkingDay}
+                </Button>
+              }
             />
           </div>
-          <div>
-            <Button type="submit" isLoading={isSaving}>
-              {TEXT.saveWorkingDay}
-            </Button>
-          </div>
-          {last !== undefined && (
-            <p className="text-small text-ink-2 break-words">
-              {`${TEXT.workingDayChange(hoursText(last.oldMinutes), hoursText(last.newMinutes))}. ${last.by}, ${dates.dateTime(last.at)}`}
-            </p>
-          )}
         </form>
         {/* Beside the hours, in the same box (asked 2026-11-17); under them on a phone. */}
         <div className="border-rule tablet:border-l tablet:pl-6 max-tablet:border-t max-tablet:pt-5">

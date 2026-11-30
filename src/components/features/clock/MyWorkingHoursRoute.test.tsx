@@ -28,7 +28,7 @@ const COUNSELLOR: StaffContext = {
 function renderRoute() {
   backend(
     on("GET", "/api/clock/month/?month=2026-11", novemberMonth()),
-    on("GET", "/api/clock/work-from-home/", { can_ask: true, results: [] }),
+    on("GET", "/api/clock/holidays/", { holidays: [] }),
   );
   render(
     <StaffContextContext value={COUNSELLOR}>
@@ -63,15 +63,29 @@ describe("MyWorkingHoursRoute", () => {
     );
   });
 
-  it("opens the Work from home tab at /clock?tab=wfh", async () => {
+  it("opens the Holidays tab at /clock?tab=holidays", async () => {
+    navigation.search = new URLSearchParams("tab=holidays");
+
+    renderRoute();
+
+    expect(await screen.findByRole("tab", { name: "Holidays" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
+  it("opens my hours for the removed Work From Home tab's old link, /clock?tab=wfh", async () => {
     navigation.search = new URLSearchParams("tab=wfh");
 
     renderRoute();
 
-    expect(await screen.findByText("No work from home dates yet.")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Work from home" })).toHaveAttribute(
+    expect(
+      await screen.findByRole("group", { name: "Clock-ins, November 2026" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Working hours" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
+    expect(screen.queryByRole("tab", { name: "Work from home" })).toBeNull();
   });
 });

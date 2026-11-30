@@ -28,8 +28,6 @@ const ADMIN: StaffContext = {
   staff: { id: uid(1), name: "Maya Shrestha", email: "maya@acme.test", role: "admin" },
 };
 const MONTH = "/api/clock/month/?month=2026-11";
-const MINE = "/api/clock/work-from-home/";
-const NO_DATES = { can_ask: true, results: [] };
 const HOLIDAYS = "/api/clock/holidays/";
 /** Today is 5 Nov 2026: Dashain and Constitution Day are over, Tihar (with a gap) is coming. */
 const OFFICE_HOLIDAYS = {
@@ -126,7 +124,7 @@ describe("MyWorkingHoursPage", () => {
     expect(within(calendar).getByText("9:02 AM –")).toBeInTheDocument();
     expect(within(calendar).getByText("5:26 PM")).toBeInTheDocument();
     expect(within(calendar).getByText("Corrected")).toBeInTheDocument();
-    // The calendar's text is 13 (ticket 25); the small Corrected and Home marks stay 12.
+    // The calendar's text is 13 (ticket 25); the small Corrected mark stays 12.
     expect(within(calendar).getByText("Sun")).toHaveClass("text-cal");
     expect(within(calendar).getByText("9:02 AM –").closest(".text-cal")).not.toBeNull();
     expect(within(calendar).getByText("Corrected")).toHaveClass("text-tiny");
@@ -295,81 +293,42 @@ describe("Working hours: the tabs (UI revamp 16)", () => {
     window.history.replaceState(null, "", "/");
   });
 
-  it("has Working hours, Work from home and Holidays, opening on my hours", async () => {
-    const fetchFn = backend(on("GET", MONTH, novemberMonth()), on("GET", MINE, NO_DATES));
+  it.each([
+    ["a Counsellor", COUNSELLOR],
+    ["an Admin", ADMIN],
+  ])("gives %s Working hours and Holidays, opening on my hours", async (_, context) => {
+    const fetchFn = backend(on("GET", MONTH, novemberMonth()));
 
-    renderPage();
+    renderPage(context);
 
     const tabs = within(screen.getByRole("tablist", { name: "Show" })).getAllByRole("tab");
-    expect(tabs.map((tab) => tab.textContent)).toEqual([
-      "Working hours",
-      "Work from home",
-      "Holidays",
-    ]);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Working hours", "Holidays"]);
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
     expect(await screen.findByRole("group", { name: "Clock-ins, November 2026" })).toBeVisible();
     expect(screen.getByRole("group", { name: "Month" })).toBeInTheDocument();
+    expect(screen.queryByText(/work from home/i)).toBeNull();
     expect(screen.queryByRole("button", { name: "Ask for dates" })).toBeNull();
-    // My dates are only read when their tab opens.
-    expect(callsTo(fetchFn, "GET", MINE)).toHaveLength(0);
     expect(callsTo(fetchFn, "GET", HOLIDAYS)).toHaveLength(0);
-  });
-
-  it("switches to Work from home in place: the cursor stays on the tab and the address notes it", async () => {
-    const user = userEvent.setup();
-    backend(on("GET", MONTH, novemberMonth()), on("GET", MINE, NO_DATES));
-    renderPage();
-    await screen.findByRole("group", { name: "Clock-ins, November 2026" });
-
-    await user.click(screen.getByRole("tab", { name: "Work from home" }));
-
-    expect(await screen.findByText("No work from home dates yet.")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Work from home" })).toHaveFocus();
-    expect(screen.getByRole("tab", { name: "Work from home" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    expect(
-      screen.getByText("Ask for dates to work from home. An Admin approves or declines them."),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Ask for dates" })).toBeInTheDocument();
-    expect(screen.queryByLabelText("Month")).toBeNull();
-    expect(screen.queryByRole("group", { name: "Clock-ins, November 2026" })).toBeNull();
-    expect(window.location.search).toBe("?tab=wfh");
-
-    await user.click(screen.getByRole("tab", { name: "Working hours" }));
-
-    expect(await screen.findByRole("group", { name: "Clock-ins, November 2026" })).toBeVisible();
-    expect(screen.getByRole("tab", { name: "Working hours" })).toHaveFocus();
-    expect(window.location.search).toBe("");
-  });
-
-  it("opens on Work from home when the address asks for it (an answer in the bell)", async () => {
-    backend(on("GET", MONTH, novemberMonth()), on("GET", MINE, NO_DATES));
-
-    renderPage(COUNSELLOR, "wfh");
-
-    expect(await screen.findByText("No work from home dates yet.")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Work from home" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    expect(fetchFn.mock.calls.some(([path]) => path.includes("work-from-home"))).toBe(false);
   });
 
   it("follows the address when it changes while the page is open", async () => {
-    backend(on("GET", MONTH, novemberMonth()), on("GET", MINE, NO_DATES));
+    backend(on("GET", MONTH, novemberMonth()), on("GET", HOLIDAYS, OFFICE_HOLIDAYS));
     const { rerender } = renderPage();
     await screen.findByRole("group", { name: "Clock-ins, November 2026" });
 
-    rerender(page(COUNSELLOR, "wfh"));
+    rerender(page(COUNSELLOR, "holidays"));
 
-    expect(await screen.findByText("No work from home dates yet.")).toBeInTheDocument();
+    expect(await screen.findByRole("tab", { name: "Holidays" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
   });
 
-  it.each(["holiday", "WFH", "<script>alert(1)</script>", "../staff", ""])(
-    "opens on my hours for a tab that isn't one (%j)",
+  it.each(["wfh", "holiday", "WFH", "<script>alert(1)</script>", "../staff", ""])(
+    "opens on my hours for a tab that isn't one (%j), like the removed Work From Home tab",
     async (asked) => {
-      backend(on("GET", MONTH, novemberMonth()), on("GET", MINE, NO_DATES));
+      backend(on("GET", MONTH, novemberMonth()));
 
       renderPage(COUNSELLOR, asked);
 
@@ -380,19 +339,6 @@ describe("Working hours: the tabs (UI revamp 16)", () => {
       );
     },
   );
-
-  it("gives an Admin no Work from home tab, even when the address asks", async () => {
-    const fetchFn = backend(on("GET", MONTH, novemberMonth()));
-
-    renderPage(ADMIN, "wfh");
-
-    expect(await screen.findByRole("group", { name: "Clock-ins, November 2026" })).toBeVisible();
-    const tabs = within(screen.getByRole("tablist", { name: "Show" })).getAllByRole("tab");
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["Working hours", "Holidays"]);
-    expect(screen.queryByText("Work from home")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Ask for dates" })).toBeNull();
-    expect(callsTo(fetchFn, "GET", MINE)).toHaveLength(0);
-  });
 });
 
 describe("Working hours: the month as a Calendar or a List (UI revamp 16)", () => {
@@ -471,7 +417,7 @@ describe("Working hours: the month as a Calendar or a List (UI revamp 16)", () =
     expect(screen.queryByRole("list", { name: "Days that can be corrected" })).toBeNull();
   });
 
-  it("says Still in, Day off, the holiday's name and Home", async () => {
+  it("says Still in, Day off and the holiday's name, with no Home label", async () => {
     window.localStorage.setItem(CLOCK_VIEW_KEY, "list");
     const month = novemberMonth(undefined, { 9: "Tihar <b>" }, 10);
     const days = month.days.map((day) => {
@@ -481,7 +427,6 @@ describe("Working hours: the month as a Calendar or a List (UI revamp 16)", () =
           first_in: "2026-11-10T09:10:00+05:45",
           minutes: 65,
           still_in: true,
-          home: true,
           sessions: [
             {
               id: uid(20),
@@ -490,7 +435,6 @@ describe("Working hours: the month as a Calendar or a List (UI revamp 16)", () =
               missing_clock_out: false,
               added_by_correction: false,
               clock_out_by_correction: false,
-              work_from_home: true,
             },
           ],
         };
@@ -506,7 +450,7 @@ describe("Working hours: the month as a Calendar or a List (UI revamp 16)", () =
     expect(rows[0]).toEqual([
       "10 Nov 2026 Tuesday, today",
       "9:10 AM – Still in · 1h 05m",
-      "Still inHome",
+      "Still in",
     ]);
     // A holiday shows its own name, as text.
     expect(rows[1]).toEqual(["9 Nov 2026 Monday", "", "Tihar <b>"]);

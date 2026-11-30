@@ -22,7 +22,7 @@ const APPOINTMENTS_NAMED = 2;
 /**
  * What's waiting for a Counsellor or Admin (spec 22a1), as cards to act on (UI revamp 07): each
  * has an icon in a soft round, how many, what, and an arrow, and opens where the work is. Amber
- * for what needs an answer (Documents to check, Work From Home requests, Transfer Requests); grey
+ * for what needs an answer (Documents to check, Transfer Requests); grey
  * for the Bin and for a Counsellor's Visa appointments in the next 7 days. Only what is waiting
  * shows: with nothing waiting, or when it can't load, the row is not there (the rest of the Home
  * still works). Computers and tablets: cards side by side, wrapping. Phones: one sheet with a row
@@ -114,16 +114,6 @@ function waitingCards(waiting: Waiting, date: (iso: string) => string): Card[] {
       what: words.documents(waiting.documents),
       icon: "file",
       href: DOCUMENTS_HREF,
-      tone: "warn",
-    },
-    {
-      count: waiting.workFromHome.count,
-      what: words.workFromHome(waiting.workFromHome.count),
-      icon: "home",
-      href:
-        waiting.workFromHome.firstStaffId === null
-          ? ROUTES.staff
-          : ROUTES.employeeWorkFromHome(waiting.workFromHome.firstStaffId),
       tone: "warn",
     },
     {

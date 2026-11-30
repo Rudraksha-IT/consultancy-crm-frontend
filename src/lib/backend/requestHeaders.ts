@@ -12,8 +12,6 @@ export type ServerSetHeaders = {
   bearer: string | null;
   /** True when this server wrote the body itself as JSON (refresh, logout). */
   isJson: boolean;
-  /** The client's address from Cloudflare (ADR 0004), or null to send none. */
-  clientAddress: string | null;
   /** The browser a login comes from (issue 71), or null on every other call. */
   browser: { key: string; agent: string | null } | null;
 };
@@ -43,7 +41,6 @@ function ownHeaders(own: ServerSetHeaders): [string, string][] {
     [BACKEND_HEADERS.correlationId, own.correlationId],
     [BACKEND_HEADERS.authorization, own.bearer === null ? null : `Bearer ${own.bearer}`],
     [BACKEND_HEADERS.contentType, own.isJson ? JSON_TYPE : null],
-    [BACKEND_HEADERS.clientAddress, own.clientAddress],
     ...browserHeaders(own.browser),
   ];
   return headers.filter((header): header is [string, string] => header[1] !== null);

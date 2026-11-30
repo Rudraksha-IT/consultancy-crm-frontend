@@ -11,7 +11,6 @@ import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Icon } from "@/components/ui/Icon";
 import { Panel } from "@/components/ui/Panel";
 import { PanelFoot } from "@/components/ui/PanelFoot";
 import { Section } from "@/components/ui/Section";
@@ -20,7 +19,6 @@ import { EXPORT_LIST_LABELS } from "@/constants/exports";
 import {
   fetchTeamMonth,
   fetchTeamNow,
-  type OfficeNetworkState,
   type PersonNow,
   type TeamMonth,
   type TeamMonthRow,
@@ -110,7 +108,6 @@ function TeamNowPanel({ team }: { team: TeamNow }) {
           <b className="text-ink">{TEXT.inNowCount(team.clockedInCount, team.people.length)}</b>
           {TEXT.areClockedIn}
         </span>
-        <NetworkLine state={team.officeNetwork} />
       </div>
       {team.people.length === 0 ? (
         <EmptyState>{TEXT.noOne}</EmptyState>
@@ -174,17 +171,6 @@ function timeWords(person: PersonNow): string | null {
   if (person.since !== null) return TEXT.sinceTime(officeTime(person.since));
   if (person.leftAt !== null) return TEXT.atTime(officeTime(person.leftAt));
   return null;
-}
-
-function NetworkLine({ state }: { state: OfficeNetworkState }) {
-  const isOn = state === "on";
-  const words = { on: TEXT.networkOn, off: TEXT.networkOff, none: TEXT.networkNone }[state];
-  return (
-    <span className={clsx("inline-flex items-center gap-1.5", isOn ? "text-good" : "text-warn")}>
-      <Icon name={isOn ? "wifi" : "alert"} size="sm" />
-      {words}
-    </span>
-  );
 }
 
 type ByMonthProps = {

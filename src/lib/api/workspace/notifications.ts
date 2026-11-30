@@ -5,7 +5,6 @@ import { RecordIdSchema, type RecordId } from "@/lib/recordId";
 import { API_PATHS } from "@/constants/api";
 import { NOTIFICATION_KINDS } from "@/constants/notifications";
 import { TRANSFER_REQUEST_STATUSES } from "@/constants/transferRequests";
-import { WORK_FROM_HOME_STATUSES } from "@/constants/workFromHome";
 
 import { getJson, patchJson, postJson } from "../core/client";
 
@@ -34,17 +33,6 @@ export const NotificationSchema = z
       .nullable(),
     /** What was put in, restored from or deleted from the Bin, and why (issue 79). */
     bin: z.object({ item: z.string(), reason: z.string() }).nullable().default(null),
-    /** The Work From Home dates asked for, answered or set (issue 87). */
-    work_from_home: z
-      .object({
-        id: RecordIdSchema,
-        staff_id: RecordIdSchema,
-        starts_on: z.iso.date(),
-        ends_on: z.iso.date().nullable(),
-        status: z.enum(WORK_FROM_HOME_STATUSES),
-      })
-      .nullable()
-      .default(null),
   })
   .transform((item) => ({
     id: item.id,
@@ -59,16 +47,6 @@ export const NotificationSchema = z
     student: item.student,
     transferRequest: item.transfer_request,
     bin: item.bin,
-    workFromHome:
-      item.work_from_home === null
-        ? null
-        : {
-            id: item.work_from_home.id,
-            staffId: item.work_from_home.staff_id,
-            startsOn: item.work_from_home.starts_on,
-            endsOn: item.work_from_home.ends_on,
-            status: item.work_from_home.status,
-          },
   }));
 
 export type AppNotification = z.infer<typeof NotificationSchema>;

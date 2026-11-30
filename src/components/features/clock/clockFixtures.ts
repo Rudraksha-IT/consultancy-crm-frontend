@@ -10,7 +10,6 @@ type SessionAnswer = {
   missing_clock_out: boolean;
   added_by_correction: boolean;
   clock_out_by_correction: boolean;
-  work_from_home: boolean;
 };
 
 type DayAnswer = {
@@ -27,7 +26,6 @@ type DayAnswer = {
   short: boolean;
   corrected: boolean;
   correctable: boolean;
-  home: boolean;
   holiday: string | null;
   sessions: SessionAnswer[];
 };
@@ -46,7 +44,6 @@ export function session(
     missing_clock_out: end === null,
     added_by_correction: false,
     clock_out_by_correction: false,
-    work_from_home: false,
   };
 }
 
@@ -107,7 +104,6 @@ function dayOf(
     short: false,
     corrected: false,
     correctable: isPastWorkingDay,
-    home: false,
     holiday,
     sessions: [],
     ...WORKED[number],

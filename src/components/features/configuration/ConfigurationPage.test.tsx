@@ -140,12 +140,16 @@ describe("ConfigurationPage", () => {
     expect(await within(fees).findByRole("list", { name: "Fee Types" })).toBeVisible();
   });
 
-  it("puts the Working day, Holidays and the Office network under Working hours", async () => {
-    backend(on("GET", TYPES_PATH, NO_TYPES));
+  it("puts only the Working day and Holidays under Working hours (ADR 0028)", async () => {
+    const fetchFn = backend(on("GET", TYPES_PATH, NO_TYPES));
     renderPage({ ...ADMIN, modules: ["configuration", "clock_in"] });
 
     const hours = await open("Working hours");
-    expect(partTitles(hours)).toEqual(["Working day", "Holidays", "Office network"]);
+    expect(partTitles(hours)).toEqual(["Working day", "Holidays"]);
+    expect(within(hours).queryByText(/office network|clock in/i)).not.toBeInTheDocument();
+    expect(fetchFn.mock.calls.some(([path]) => path.startsWith("/api/office-networks/"))).toBe(
+      false,
+    );
   });
 
   it("has no Working hours section while Clock-in is off", () => {
@@ -153,10 +157,6 @@ describe("ConfigurationPage", () => {
     renderPage(ADMIN);
 
     expect(menuItems()).not.toContain("Working hours");
-    expect(screen.queryByRole("region", { name: "Office network" })).not.toBeInTheDocument();
-    expect(fetchFn.mock.calls.some(([path]) => path.startsWith("/api/office-networks/"))).toBe(
-      false,
-    );
     expect(fetchFn.mock.calls.some(([path]) => path.startsWith("/api/clock/"))).toBe(false);
   });
 
