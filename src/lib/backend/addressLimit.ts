@@ -11,7 +11,7 @@ import { refusal } from "./responses";
 const NO_ADDRESS = "no-address";
 
 /**
- * Count one call from the browser's address (Cloudflare's, ADR 0004) and answer 429 once it has
+ * Count one call from the browser's address (Cloudflare's `CF-Connecting-IP`) and answer 429 once it has
  * used up its tries, or null to go on. A call from another site's page is never counted: it is
  * refused by forwardToBackend, so it can't use up someone else's tries.
  */

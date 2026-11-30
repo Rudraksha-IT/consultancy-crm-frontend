@@ -31,59 +31,19 @@ describe("parseServerConfig", () => {
       centralLoginSubdomain: "login",
       platformSubdomain: "admin",
       authCookie: { key: new Uint8Array(COOKIE_KEY), isSecure: true },
-      clientAddress: { source: "cloudflare" },
     });
   });
 
-  it("takes the client address from Cloudflare unless told otherwise", () => {
-    const config = parseServerConfig({ ...VALID_ENV, CLIENT_IP_SOURCE: "cloudflare" });
-
-    expect(config.clientAddress).toEqual({ source: "cloudflare" });
-  });
-
-  it("sends 127.0.0.1 in local mode by default", () => {
-    const config = parseServerConfig({ ...VALID_ENV, CLIENT_IP_SOURCE: "local" });
-
-    expect(config.clientAddress).toEqual({ source: "local", address: "127.0.0.1" });
-  });
-
-  it.each(["203.0.113.7", "2001:db8::1"])("sends DEV_CLIENT_IP=%s in local mode", (address) => {
+  it("ignores the removed client-address settings (ADR 0028)", () => {
     const config = parseServerConfig({
       ...VALID_ENV,
       CLIENT_IP_SOURCE: "local",
-      DEV_CLIENT_IP: address,
-      NODE_ENV: "development",
+      DEV_CLIENT_IP: "203.0.113.7",
+      NODE_ENV: "production",
     });
 
-    expect(config.clientAddress).toEqual({ source: "local", address });
+    expect(config).not.toHaveProperty("clientAddress");
   });
-
-  it("refuses local mode when NODE_ENV is production", () => {
-    const error = problemWith({ ...VALID_ENV, CLIENT_IP_SOURCE: "local", NODE_ENV: "production" });
-
-    expect(error.message).toContain("CLIENT_IP_SOURCE");
-  });
-
-  it("allows the Cloudflare source in production", () => {
-    const config = parseServerConfig({ ...VALID_ENV, NODE_ENV: "production" });
-
-    expect(config.clientAddress).toEqual({ source: "cloudflare" });
-  });
-
-  it.each(["", "Cloudflare", "browser", "local "])("refuses CLIENT_IP_SOURCE=%j", (value) => {
-    expect(problemWith({ ...VALID_ENV, CLIENT_IP_SOURCE: value }).message).toContain(
-      "CLIENT_IP_SOURCE",
-    );
-  });
-
-  it.each(["", "localhost", "999.1.1.1", "fe80::1%eth0", "<script>", "1.2.3.4/24"])(
-    "refuses DEV_CLIENT_IP=%j",
-    (value) => {
-      const error = problemWith({ ...VALID_ENV, CLIENT_IP_SOURCE: "local", DEV_CLIENT_IP: value });
-
-      expect(error.message).toContain("DEV_CLIENT_IP");
-    },
-  );
 
   it("reads the Platform's subdomain, admin unless set", () => {
     expect(parseServerConfig(VALID_ENV).platformSubdomain).toBe("admin");

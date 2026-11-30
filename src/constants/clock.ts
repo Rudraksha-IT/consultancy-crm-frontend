@@ -29,8 +29,8 @@ export const WEEKDAY_NAMES = [
   "Saturday",
 ] as const;
 
-/** The tabs of the Working hours page; the values are in the address (`/clock?tab=wfh`). */
-export const ClockTab = { Hours: "hours", WorkFromHome: "wfh", Holidays: "holidays" } as const;
+/** The tabs of the Working hours page; the values are in the address (`/clock?tab=holidays`). */
+export const ClockTab = { Hours: "hours", Holidays: "holidays" } as const;
 export type ClockTab = (typeof ClockTab)[keyof typeof ClockTab];
 
 /** The address's name for the tab (`?tab=`). */
@@ -77,27 +77,17 @@ export const CLOCK_TEXT = {
   today: (duration: string) => `${duration} today`,
   notIn: "Not clocked in",
   clockInWhenYouStart: "Clock in when you start work",
-  onNetwork: "Office network",
-  offNetwork: "Not a saved office network",
-  noNetwork: "No office network set up",
   loadFailed: "The clock couldn't be loaded.",
   clockedIn: (time: string) => `Clocked in at ${time}.`,
   markedNotOut: (day: string) =>
     ` Your session on ${day} is marked Not clocked out. Your Admin can fix it.`,
   clockedOut: (time: string, duration: string) => `Clocked out at ${time}. ${duration} this time.`,
   failed: "That didn't work. Try again.",
-  // When the server refuses
-  cantYetTitle: "You can't clock in yet",
-  notOnNetworkTitle: "Not a saved office network",
-  nothingRecorded: "Nothing was recorded. Phones on mobile data can't clock in.",
-  nothingRecordedShort: "Nothing was recorded.",
-  ok: "OK",
   // My working hours (the page is "Working hours"; "My working hours" opens it from your menu)
   myHoursTitle: "My working hours",
   pageTitle: "Working hours",
   tabsLabel: "Show",
   hoursTab: "Working hours",
-  workFromHomeIntro: "Ask for dates to work from home. An Admin approves or declines them.",
   // The month as a calendar or a list
   showMonthAs: "Show the month as",
   calendar: "Calendar",
@@ -163,8 +153,7 @@ export const CLOCK_TEXT = {
   people: "People",
   workingHours: "Working hours",
   show: "Show",
-  workingHoursIntro:
-    "When everyone started and finished work. Clocking in only works from the office network, except for Admins and on Work from home dates, and no location is recorded.",
+  workingHoursIntro: "When everyone started and finished work. No location is recorded.",
   whoIsIn: "Who's in now",
   byMonth: "Hours by month",
   inNowCount: (count: number, of: number) => `${String(count)} of ${String(of)}`,
@@ -185,9 +174,6 @@ export const CLOCK_TEXT = {
   teamFoot: (month: string, hours: string) =>
     `${month}. The working day is ${hours}. Days split at midnight, Nepal time.`,
   noOne: "Nobody works here yet.",
-  networkOn: "On the office network",
-  networkOff: "This network isn't saved as an office network.",
-  networkNone: "Your Admin hasn't added the office network yet",
   personMonth: (name: string, month: string) => `${name}, ${month}`,
   done: "Done",
   // Correcting a day

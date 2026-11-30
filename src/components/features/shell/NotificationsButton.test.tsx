@@ -65,37 +65,6 @@ const BIN_RESTORED = {
 };
 const BIN_DELETED = { ...BIN_RESTORED, id: uid(11), kind: "bin_deleted" };
 
-const WFH = {
-  id: uid(20),
-  staff_id: uid(5),
-  starts_on: "2026-11-06",
-  ends_on: "2026-11-12",
-  status: "waiting",
-};
-const WFH_ASKED = {
-  ...ASKED,
-  id: uid(20),
-  kind: "work_from_home_asked",
-  by: { id: uid(5), name: "Bikash Thapa" },
-  student: null,
-  transfer_request: null,
-  work_from_home: WFH,
-};
-const WFH_APPROVED = {
-  ...WFH_ASKED,
-  id: uid(21),
-  kind: "work_from_home_approved",
-  by: { id: uid(1), name: "Anita Rai" },
-  work_from_home: { ...WFH, status: "approved" },
-};
-const WFH_DECLINED = { ...WFH_APPROVED, id: uid(22), kind: "work_from_home_declined" };
-const WFH_SET = {
-  ...WFH_APPROVED,
-  id: uid(23),
-  kind: "work_from_home_set",
-  work_from_home: { ...WFH, ends_on: null, status: "approved" },
-};
-
 const OVERDUE = {
   ...GIVEN,
   id: uid(2),
@@ -205,37 +174,6 @@ describe("The notification bell", () => {
       "Anita Rai deleted page-2.pdf of Passport (Sarina Khadka) for good from the Bin",
     );
     expect(panel.querySelector("b")).toBeNull();
-  });
-
-  it("says what happened to Work from home dates, linking to where they are", async () => {
-    backend(on("GET", URL, pageOf([WFH_ASKED, WFH_APPROVED, WFH_DECLINED, WFH_SET], 4)));
-    renderBell();
-
-    const panel = await openBell();
-    const items = within(panel).getAllByRole("listitem");
-    const [asked, approved] = items;
-    if (asked === undefined || approved === undefined) throw new Error("missing notifications");
-
-    expect(asked).toHaveTextContent(
-      "Bikash Thapa asked to work from home: 6 Nov 2026 to 12 Nov 2026",
-    );
-    expect(within(asked).getByRole("link", { name: "Open" })).toHaveAttribute(
-      "href",
-      `/staff/${uid(5)}?tab=wfh`,
-    );
-    expect(approved).toHaveTextContent(
-      "Anita Rai approved your work from home dates: 6 Nov 2026 to 12 Nov 2026",
-    );
-    expect(within(approved).getByRole("link", { name: "Open" })).toHaveAttribute(
-      "href",
-      "/clock?tab=wfh",
-    );
-    expect(items[2]).toHaveTextContent(
-      "Anita Rai declined your work from home dates: 6 Nov 2026 to 12 Nov 2026",
-    );
-    expect(items[3]).toHaveTextContent(
-      "Anita Rai set work from home dates for you: 6 Nov 2026 onwards, no end date",
-    );
   });
 
   it("says what happened to a Transfer Request, linking to the Student", async () => {

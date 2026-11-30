@@ -25,7 +25,6 @@ export {
   setMissingClockOut,
 } from "./staff/clock";
 export type {
-  ClockAnywhere,
   ClockCorrection,
   ClockDay,
   ClockMonth,
@@ -35,7 +34,6 @@ export type {
   MonthFigures,
   MyClock,
   NewHoliday,
-  OfficeNetworkState,
   PersonNow,
   TeamMonth,
   TeamMonthRow,
@@ -43,39 +41,10 @@ export type {
   WorkingDay,
 } from "./staff/clock";
 export {
-  answerWorkFromHome,
-  askForWorkFromHome,
-  cancelWorkFromHome,
-  endWorkFromHome,
-  fetchMyWorkFromHome,
-  fetchPersonWorkFromHome,
-  setWorkFromHome,
-  WorkFromHomeRefusedError,
-} from "./staff/workFromHome";
-export type {
-  MyWorkFromHome,
-  NewWorkFromHome,
-  PersonWorkFromHome,
-  WorkFromHomeDates,
-} from "./staff/workFromHome";
-export {
   fetchApplicationFilterChoices,
   fetchApplications,
 } from "./applications/officeApplications";
 export { fetchVisaFilterChoices, fetchVisas } from "./applications/officeVisas";
-export {
-  addOfficeNetwork,
-  fetchCurrentNetwork,
-  fetchOfficeNetworks,
-  OfficeNetworkRefusedError,
-  removeOfficeNetwork,
-} from "./office/officeNetworks";
-export type {
-  CurrentNetwork,
-  OfficeNetwork,
-  OfficeNetworkLimits,
-  OfficeNetworkList,
-} from "./office/officeNetworks";
 export type { OfficeVisa, OfficeVisaPage, VisaFilterChoices } from "./applications/officeVisas";
 export type {
   ApplicationFilterChoices,

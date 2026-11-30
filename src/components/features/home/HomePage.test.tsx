@@ -658,7 +658,6 @@ describe("Waiting for you, as cards to act on (UI revamp 07)", () => {
         documents_waiting: 1,
         transfer_requests_waiting: 1,
         documents_in_bin: 1,
-        work_from_home_requests: { count: 1, first_staff_id: uid(6) },
         visa_appointments: {
           count: 1,
           results: SOME_WAITING.visa_appointments.results.slice(0, 1),
@@ -672,7 +671,6 @@ describe("Waiting for you, as cards to act on (UI revamp 07)", () => {
       (await waiting.findAllByRole("link")).map((card) => card.getAttribute("aria-label")),
     ).toEqual([
       "1 document to check",
-      "1 work from home request",
       "1 transfer request",
       "1 document in the Bin",
       "1 visa appointment in the next 7 days",
@@ -730,20 +728,21 @@ describe("Waiting for you, as cards to act on (UI revamp 07)", () => {
     );
   });
 
-  it("tells an Admin how many Work from home requests wait, opening the first", async () => {
+  it("never shows a Work From Home card, even if an old answer still counts requests", async () => {
     backend(
       ...withWaiting({
         ...NOTHING_WAITING,
+        documents_waiting: 1,
         work_from_home_requests: { count: 2, first_staff_id: uid(6) },
       }),
     );
     renderHome(ADMIN);
     const waiting = within(await region("Waiting for you"));
 
-    expect(await waiting.findByRole("link", { name: "2 work from home requests" })).toHaveAttribute(
-      "href",
-      `/staff/${uid(6)}?tab=wfh`,
-    );
+    expect(
+      (await waiting.findAllByRole("link")).map((card) => card.getAttribute("aria-label")),
+    ).toEqual(["1 document to check"]);
+    expect(waiting.queryByText(/work from home/i)).not.toBeInTheDocument();
   });
 
   it("sits side by side on computers and is one sheet of rows on phones", async () => {

@@ -22,6 +22,6 @@ export const CONFIGURATION_SECTIONS_TEXT = {
   },
   workingHours: {
     title: "Working hours",
-    description: "How long a working day is, the holidays, and where staff can clock in.",
+    description: "How long a working day is, and the holidays.",
   },
 } as const;

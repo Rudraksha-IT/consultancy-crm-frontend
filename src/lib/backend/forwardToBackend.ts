@@ -25,7 +25,6 @@ import { serverLogger, type ServerLogger } from "@/lib/logger";
 
 import { loginBrowser } from "./browser";
 import type { Call } from "./call";
-import { clientAddressFor } from "./clientAddress";
 import { readLimitedBody } from "./requestBody";
 import { methodNotAllowed, refusal } from "./responses";
 import { answerCall } from "./session";
@@ -35,8 +34,6 @@ export type ForwardOptions = {
   fetchFn?: typeof fetch;
   timeoutMs?: number;
   logger?: ServerLogger;
-  /** False for calls Django never needs the client's address for (the Central login). */
-  sendsClientAddress?: boolean;
 };
 
 /** What every call has before it is checked: its correlation ID and where it is logged. */
@@ -167,10 +164,6 @@ function buildCall(
     fetchFn: options.fetchFn ?? fetch,
     timeoutMs: options.timeoutMs ?? timeoutFor(request),
     body,
-    clientAddress:
-      options.sendsClientAddress === false
-        ? null
-        : clientAddressFor(request.headers, options.config.clientAddress),
     cookie: {
       tokens: cookie === null ? null : openTokens(cookie, { key, host }),
       wasSent: cookie !== null,

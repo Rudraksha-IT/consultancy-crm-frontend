@@ -178,8 +178,7 @@ Log in at <http://acme.localhost:8080> with password `Demo-Acme-2026!` as any of
 
 It only runs when `SEED_DEMO_DATA=true` (set in `sample.env.backend`; put
 `SEED_DEMO_DATA=false` in `.env.backend` to start empty). Production never sets it and has no
-`seed` service. Clock-in works in the demo because `DEMO_OFFICE_NETWORK` (backend) and
-`DEV_CLIENT_IP` (frontend) hold the same public address. The demo itself is `demo/acme_seed.py`
+`seed` service. Clock-in works from any network (ADR 0028). The demo itself is `demo/acme_seed.py`
 in the backend repo: a plain script kept outside ruff and mypy; the command around it is tested.
 
 ### Platform and dev Consultancies

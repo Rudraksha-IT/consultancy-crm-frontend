@@ -1,31 +1,23 @@
 "use client";
 
 import clsx from "clsx";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 
 import { useDates } from "@/components/features/shell/dateDisplay";
-import { useCurrentStaff } from "@/components/features/shell/useCurrentStaff";
 import { Button } from "@/components/ui/Button";
-import { Dialog } from "@/components/ui/Dialog";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { useToast } from "@/components/ui/useToast";
-import { HTTP_STATUS } from "@/constants/api";
 import { CLOCK_TEXT as TEXT } from "@/constants/clock";
-import { Role } from "@/constants/roles";
-import { WORK_FROM_HOME_TEXT as WFH } from "@/constants/workFromHome";
 import { ClockRefusedError, clockIn, clockOut, type MyClock, updatingOr } from "@/lib/api";
 import { durationText, elapsedMinutes, officeTime } from "@/lib/clock";
 
-import { AskWorkFromHomeDialog } from "./AskWorkFromHomeDialog";
 import { useMyClock } from "./useMyClock";
-
-type Refusal = { message: string; isNoNetwork: boolean };
 
 /**
  * The small clock on the right of the Home greeting (spec 103): whether I'm clocked in and for
- * how long, whether I'm on the office network, and Clock in or Clock out. Nothing else (UI revamp
- * 07): my month and asking for Work From Home open from My working hours, in your menu. Every time
- * shown comes from the server. Shown for every Role while Clock-in is on.
+ * how long, and Clock in or Clock out, from any network (ADR 0028). Nothing else (UI revamp 07):
+ * my month opens from My working hours, in your menu. Every time shown comes from the server.
+ * Shown for every Role while Clock-in is on.
  */
 export function HomeClock() {
   const { state, show, sinceAnswerMs } = useMyClock();
@@ -46,8 +38,7 @@ type ClockCardProps = {
  */
 function ClockCard({ clock, sinceAnswerMs, onAnswer }: ClockCardProps) {
   const dates = useDates();
-  const { staff } = useCurrentStaff();
-  const { isSending, refusal, act, closeRefusal } = useClockAction(clock, onAnswer);
+  const { isSending, act } = useClockAction(onAnswer);
   const look = lookOf(clock, sinceAnswerMs, dates.date);
   const action = actionOf(clock);
   return (
@@ -67,7 +58,6 @@ function ClockCard({ clock, sinceAnswerMs, onAnswer }: ClockCardProps) {
       <div className="text-small text-ink-2 max-phone:col-start-2 max-phone:row-start-1 grid min-w-0 flex-1 basis-auto gap-px">
         <b className={TITLE_CLASSES[look.tone]}>{look.title}</b>
         <span>{look.line}</span>
-        <NetworkLine clock={clock} />
       </div>
       {/* The button is a pill on every width, like the card it sits in (owner, 2026-11-27). */}
       <span
@@ -84,41 +74,7 @@ function ClockCard({ clock, sinceAnswerMs, onAnswer }: ClockCardProps) {
           {action.label}
         </Button>
       </span>
-      <RefusalDialogs
-        canAsk={staff.role !== Role.Admin}
-        refusal={refusal}
-        onCloseRefusal={closeRefusal}
-      />
     </div>
-  );
-}
-
-/**
- * The dialog when clocking was refused. Off the office network, anyone but an Admin may ask for
- * Work From Home dates from it.
- */
-function RefusalDialogs({
-  canAsk,
-  refusal,
-  onCloseRefusal,
-}: {
-  canAsk: boolean;
-  refusal: Refusal | null;
-  onCloseRefusal: () => void;
-}) {
-  const [isAsking, setIsAsking] = useState(false);
-  const ask = () => {
-    onCloseRefusal();
-    setIsAsking(true);
-  };
-  const close = () => {
-    setIsAsking(false);
-  };
-  return (
-    <>
-      <RefusedDialog refusal={refusal} onClose={onCloseRefusal} onAsk={canAsk ? ask : null} />
-      {isAsking && <AskWorkFromHomeDialog onClose={close} onSent={close} />}
-    </>
   );
 }
 
@@ -130,12 +86,11 @@ function actionOf(clock: MyClock): Action {
     : { kind: "out", label: TEXT.clockOut, icon: "logout" };
 }
 
-/** Clock in or out, then say so; a refusal off the office network opens a dialog. */
-function useClockAction(clock: MyClock, onAnswer: (clock: MyClock) => void) {
+/** Clock in or out, then say so; a refusal says the server's own short reason. */
+function useClockAction(onAnswer: (clock: MyClock) => void) {
   const { showToast } = useToast();
   const dates = useDates();
   const [isSending, setIsSending] = useState(false);
-  const [refusal, setRefusal] = useState<Refusal | null>(null);
 
   async function send(kind: Action["kind"]): Promise<string> {
     if (kind === "out") {
@@ -155,27 +110,14 @@ function useClockAction(clock: MyClock, onAnswer: (clock: MyClock) => void) {
     try {
       showToast(await send(kind));
     } catch (error) {
-      refused(error);
+      showToast(
+        error instanceof ClockRefusedError ? error.message : updatingOr(error, TEXT.failed),
+      );
     }
     setIsSending(false);
   }
 
-  function refused(error: unknown): void {
-    if (error instanceof ClockRefusedError && error.status === HTTP_STATUS.forbidden) {
-      setRefusal({ message: error.message, isNoNetwork: clock.officeNetwork === "none" });
-      return;
-    }
-    showToast(error instanceof ClockRefusedError ? error.message : updatingOr(error, TEXT.failed));
-  }
-
-  return {
-    isSending,
-    refusal,
-    act,
-    closeRefusal: () => {
-      setRefusal(null);
-    },
-  };
+  return { isSending, act };
 }
 
 const TONE_CLASSES = { good: "text-good", warn: "text-warn", quiet: "text-ink-3" } as const;
@@ -219,93 +161,4 @@ function closedLook(clock: MyClock): Look {
     line: TEXT.today(durationText(clock.todayMinutes)),
     isPrimary: false,
   };
-}
-
-const NETWORK_LOOK = {
-  on: { icon: "wifi", words: TEXT.onNetwork, className: "text-good" },
-  off: { icon: "alert", words: TEXT.offNetwork, className: "text-warn" },
-  none: { icon: "alert", words: TEXT.noNetwork, className: "text-warn" },
-} as const;
-
-/** Off the office network, an Admin or someone on Work From Home dates may still clock in. */
-const ANYWHERE_LOOK = {
-  admin: { icon: "home", words: WFH.adminAnywhere, className: "text-good" },
-  work_from_home: { icon: "home", words: WFH.workingFromHome, className: "text-good" },
-} as const;
-
-function NetworkLine({ clock }: { clock: MyClock }) {
-  const look =
-    clock.officeNetwork === "on" || clock.anywhere === null
-      ? NETWORK_LOOK[clock.officeNetwork]
-      : ANYWHERE_LOOK[clock.anywhere];
-  return (
-    <span className={clsx("inline-flex items-center gap-1.5", look.className)}>
-      <Icon name={look.icon} size="sm" />
-      {look.words}
-    </span>
-  );
-}
-
-type RefusedDialogProps = {
-  refusal: Refusal | null;
-  onClose: () => void;
-  /** Anyone but an Admin may ask for Work From Home dates instead, when off the network. */
-  onAsk: (() => void) | null;
-};
-
-function RefusedDialog({ refusal, onClose, onAsk }: RefusedDialogProps) {
-  if (refusal === null) return null;
-  // With no office network set up, Work From Home isn't the answer: the Admin must add one.
-  if (refusal.isNoNetwork) {
-    return <RefusedBox title={TEXT.cantYetTitle} refusal={refusal} onClose={onClose} />;
-  }
-  if (onAsk === null) {
-    return <RefusedBox title={TEXT.notOnNetworkTitle} refusal={refusal} onClose={onClose} />;
-  }
-  return (
-    <RefusedBox
-      title={TEXT.notOnNetworkTitle}
-      refusal={refusal}
-      onClose={onClose}
-      note={`${TEXT.nothingRecordedShort} ${WFH.askInstead}`}
-      ask={<Button onClick={onAsk}>{WFH.askToWorkFromHome}</Button>}
-    />
-  );
-}
-
-type RefusedBoxProps = {
-  title: string;
-  refusal: Refusal;
-  onClose: () => void;
-  note?: string;
-  ask?: ReactNode;
-};
-
-function RefusedBox({
-  title,
-  refusal,
-  onClose,
-  note = TEXT.nothingRecorded,
-  ask = null,
-}: RefusedBoxProps) {
-  return (
-    <Dialog
-      isOpen
-      title={title}
-      onClose={onClose}
-      footer={
-        <>
-          {ask}
-          <Button variant="primary" onClick={onClose}>
-            {TEXT.ok}
-          </Button>
-        </>
-      }
-    >
-      <div className="grid gap-3">
-        <p>{refusal.message}</p>
-        <p className="text-small text-ink-2">{note}</p>
-      </div>
-    </Dialog>
-  );
 }
